@@ -90,6 +90,19 @@ for (const [locale, path] of Object.entries(routes)) {
     assert.equal(sources.filter(({ text }) => text === copy.source).length, 2);
   });
 
+  test(path + ' has local light and dark hero images with localized alt text and reserved dimensions', () => {
+    const find = elements(path + 'index.html');
+    assert.equal(find('picture').length, 1);
+    assert.equal(find('source', {
+      media: '(prefers-color-scheme: dark)', srcset: '/screenshots/hero-dark.webp', type: 'image/webp',
+    }).length, 1);
+    assert.equal(find('img', {
+      src: '/screenshots/hero-light.webp', width: '2559', height: '1439',
+      fetchpriority: 'high', decoding: 'async', alt: copy.heroScreenshotAlt,
+    }).length, 1);
+    if (locale !== 'en') assert.notEqual(copy.heroScreenshotAlt, messages.en.heroScreenshotAlt);
+  });
+
   test(path + ' has all five install rows, local guides and a progressive channel picker', () => {
     const find = elements(path + 'index.html');
     const section = find('section', { id: 'downloads' })[0];

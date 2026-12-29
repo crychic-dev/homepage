@@ -14,6 +14,7 @@ export default {
     'lose your place on restart.',
   ] as const,
   heroSubtitle: 'Crychic is a native Matrix client written in Go.',
+  heroScreenshotAlt: 'Crychic with the room list beside an open chat and the emoji picker.',
   getCrychic: 'Get Crychic',
   downloads: 'Downloads',
   channel: 'Update channel',

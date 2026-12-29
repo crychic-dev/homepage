@@ -14,6 +14,7 @@ export default {
     '重开就忘了我读到哪儿了？',
   ] as const,
   heroSubtitle: 'Crychic 是用 Go 写的原生 Matrix 客户端。',
+  heroScreenshotAlt: 'Crychic 的房间列表和聊天窗口，表情选择器已展开。',
   getCrychic: '下载 Crychic',
   downloads: '下载',
   channel: '更新渠道',

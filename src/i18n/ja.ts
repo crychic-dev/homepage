@@ -14,6 +14,7 @@ export default {
     '再起動するたびに、どこまで読んだか探すの？',
   ] as const,
   heroSubtitle: 'Crychic は Go で書いたネイティブの Matrix クライアントです。',
+  heroScreenshotAlt: 'Crychic のルーム一覧とチャット画面。絵文字の一覧が開いています。',
   getCrychic: 'ダウンロード',
   downloads: 'ダウンロード',
   channel: 'アップデートチャンネル',
