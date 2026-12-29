@@ -1,6 +1,61 @@
 ---
 import Home from '@/components/Home.astro';
-import { defaultLocale } from '@/i18n';
+import Hero from '@/components/Hero.astro';
+import PageFrame from '@/components/PageFrame.astro';
+import { defaultLocale, locales, messages } from '@/i18n';
 ---
 
-<Home locale={defaultLocale} />
+<Home locale={defaultLocale}>
+  <script slot="head" is:inline>
+    {
+      const root = document.documentElement;
+      const supported = new Set(Array.from(document.querySelectorAll('link[hreflang]:not([hreflang="x-default"])'),
+        link => link.hreflang));
+      let preferred = new URLSearchParams(location.search).get('lang');
+      if (!supported.has(preferred)) {
+        try {
+          preferred = localStorage.getItem('locale');
+        } catch {}
+      }
+      for (const tag of navigator.languages) {
+        if (supported.has(preferred)) break;
+        try {
+          const { language, script } = new Intl.Locale(tag).maximize();
+          const variant = language + '-' + script;
+          preferred = supported.has(variant) ? variant : language;
+        } catch {
+          continue;
+        }
+      }
+      if (supported.has(preferred) && preferred !== root.lang) root.dataset.homeLocale = preferred;
+    }
+  </script>
+  {locales.filter(locale => locale !== defaultLocale).map(locale => (
+    <template lang={locale} data-title={messages[locale].title} data-description={messages[locale].description}>
+      <PageFrame locale={locale}>
+        <Hero locale={locale} />
+      </PageFrame>
+    </template>
+  ))}
+  <script is:inline>
+    {
+      const root = document.documentElement;
+      const locale = root.dataset.homeLocale;
+      if (locale) {
+        const page = document.querySelector('template[lang="' + locale + '"]');
+        if (page) {
+          root.lang = locale;
+          document.title = page.dataset.title;
+          document.querySelector('meta[name="description"]').content = page.dataset.description;
+          document.body.replaceChildren(page.content);
+        }
+        delete root.dataset.homeLocale;
+      }
+    }
+  </script>
+</Home>
+
+<style is:global>
+  /* Keep the English fallback from painting while the parser reads the inline templates. */
+  html[data-home-locale] body { visibility: hidden; }
+</style>

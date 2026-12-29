@@ -1,0 +1,55 @@
+---
+import Header from '@/components/Header.astro';
+import { messages, type Locale } from '@/i18n';
+import { repository } from '@/links';
+import type { PageRoute } from '@/routes';
+
+interface Props {
+  locale: Locale;
+  route?: PageRoute;
+}
+
+const { locale, route = 'home' } = Astro.props;
+const copy = messages[locale];
+---
+
+<Header locale={locale} route={route} repository={repository} />
+<slot />
+<footer>
+  <div class="window-width">
+    <a href={repository + '/issues'}>{copy.issues}</a>
+    <a href={repository + '/blob/main/LICENSE'}>{copy.license}</a>
+  </div>
+</footer>
+
+<style>
+  footer {
+    position: sticky;
+    inset-block-end: 0;
+    background: var(--view);
+    font-size: 0.875rem;
+  }
+
+  footer div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 24px;
+    min-block-size: var(--footer-height);
+    border-block-start: 1px solid var(--border);
+  }
+
+  footer a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+
+  footer a:hover {
+    color: var(--text);
+    text-decoration: underline;
+  }
+</style>

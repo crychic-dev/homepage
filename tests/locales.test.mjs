@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { parse } from 'parse5';
+import { parse, serializeOuter } from 'parse5';
 import { messages } from '../src/i18n/index.ts';
 import { channels } from '../src/lib/downloads/types.ts';
 import { installCatalog } from '../src/lib/downloads/server/catalog.ts';
@@ -60,52 +60,79 @@ function visit(page, languages, localStorage, search = '?channel=beta') {
     ...attrs,
     addEventListener(event, handler) { this[event] = handler; },
   }));
+  const description = find('meta', { name: 'description' })[0]?.attrs;
+  const root = { lang: find('html')[0].attrs.lang, dataset: {} };
   const document = {
-    documentElement: find('html')[0].attrs,
+    documentElement: root,
+    title: find('title')[0].text,
+    body: { replaceChildren(content) { this.content = content; } },
     querySelectorAll: selector => selector === '#languages a' ? choices : links,
+    querySelector(selector) {
+      if (selector === 'meta[name="description"]') return description;
+      const template = find('template').find(({ attrs }) => selector === 'template[lang="' + attrs.lang + '"]');
+      if (!template) return null;
+      const { attrs, content } = template;
+      return { content, dataset: { title: attrs['data-title'], description: attrs['data-description'] } };
+    },
   };
-  const location = { search, hash: '#appimage', replace(url) { this.redirect = url; } };
+  const location = { search, hash: '#appimage' };
   for (const { attrs, text } of find('script')) {
-    if (!attrs.type) runInNewContext(text, { document, navigator: { languages }, localStorage, location, URL, URLSearchParams });
+    if (!attrs.type) runInNewContext(text, { document, navigator: { languages }, localStorage, location, URLSearchParams });
   }
-  return { redirect: location.redirect, choices };
+  assert.equal(root.dataset.homeLocale, undefined);
+  return { locale: root.lang, choices, document, description };
 }
 
-test('unprefixed routes follow browser preference order and Chinese script', () => {
+test('only the root selects a language from browser preferences and Chinese script', () => {
   const storage = { getItem: () => null };
-  for (const [tags, prefix] of [
-    [['fr', 'ja-JP', 'zh-CN'], '/ja/'],
-    [['zh'], '/zh-hans/'], [['zh-SG'], '/zh-hans/'], [['zh-Hans-TW'], '/zh-hans/'],
-    [['zh-TW'], '/zh-hant/'], [['zh-HK'], '/zh-hant/'], [['zh-Hant-CN'], '/zh-hant/'],
-    [['en-US', 'ja'], null], [['fr'], null],
+  for (const [tags, locale] of [
+    [['fr', 'ja-JP', 'zh-CN'], 'ja'],
+    [['zh'], 'zh-Hans'], [['zh-SG'], 'zh-Hans'], [['zh-Hans-TW'], 'zh-Hans'],
+    [['zh-TW'], 'zh-Hant'], [['zh-HK'], 'zh-Hant'], [['zh-Hant-CN'], 'zh-Hant'],
+    [['en-US', 'ja'], 'en'], [['fr'], 'en'],
   ]) {
-    const { redirect } = visit('/download/index.html', tags, storage);
-    assert.equal(redirect, prefix ? prefix + 'download/?channel=beta#appimage' : undefined, tags.join());
+    const view = visit('/index.html', tags, storage);
+    assert.equal(view.locale, locale, tags.join());
+    assert.equal(view.document.title, messages[locale].title);
+    assert.equal(view.description.content, messages[locale].description);
+    if (locale === 'en') {
+      assert.equal(view.document.body.content, undefined);
+    } else {
+      const expected = elements(routes[locale] + 'index.html')('body')[0].children;
+      const rows = nodes => nodes.filter(node => ['header', 'main', 'footer'].includes(node.tagName)).map(serializeOuter);
+      assert.deepEqual(rows(view.document.body.content.childNodes), rows(expected));
+    }
   }
 });
 
-test('manual choices override detection, including English, without redirecting localized pages or 404s', () => {
+test('manual choices override detection on the root and leave direct links alone', () => {
   const saved = new Map();
   const storage = { getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value) };
   const open = page => visit(page, ['ja'], storage);
   const { choices } = open('/ja/index.html');
   choices.find(link => link.hreflang === 'zh-Hant').click();
-  assert.equal(open('/index.html').redirect, '/zh-hant/?channel=beta#appimage');
-  assert.equal(open('/ja/download/index.html').redirect, undefined);
-  assert.equal(open('/404.html').redirect, undefined);
+  assert.equal(open('/index.html').locale, 'zh-Hant');
+  for (const [locale, path] of Object.entries(routes)) {
+    for (const file of ['index.html', 'download/index.html', '404.html']) {
+      if (path + file === '/index.html') continue;
+      const view = open(path + file);
+      assert.equal(view.locale, locale);
+      assert.equal(view.document.body.content, undefined);
+    }
+  }
   choices.find(link => link.hreflang === 'en').click();
-  assert.equal(open('/index.html').redirect, undefined);
+  assert.equal(open('/index.html').locale, 'en');
 });
 
 test('blocked storage still allows switching back to English', () => {
   const blocked = () => { throw new Error('storage disabled'); };
   const storage = { getItem: blocked, setItem: blocked };
-  assert.equal(visit('/index.html', ['ja'], storage).redirect, '/ja/?channel=beta#appimage');
+  assert.equal(visit('/index.html', ['ja'], storage).locale, 'ja');
   const english = visit('/ja/index.html', ['ja'], storage).choices.find(link => link.hreflang === 'en');
   english.click();
   assert.equal(english.hash, '#appimage');
   assert.equal(new URLSearchParams(english.search).get('channel'), 'beta');
-  assert.equal(visit('/index.html', ['ja'], storage, english.search).redirect, undefined);
+  assert.equal(visit('/index.html', ['ja'], storage, english.search).locale, 'en');
 });
 
 for (const [locale, path] of Object.entries(routes)) {
@@ -114,7 +141,7 @@ for (const [locale, path] of Object.entries(routes)) {
     test(path + file + ' has three layout rows and a shared, localized footer', () => {
       const find = elements(path + file);
       const [body] = find('body');
-      const rows = body.children.filter((node) => node.tagName || node.value?.trim());
+      const rows = body.children.filter((node) => !['template', 'script'].includes(node.tagName) && (node.tagName || node.value?.trim()));
       assert.deepEqual(rows.map((node) => node.tagName), ['header', 'main', 'footer']);
       const [header, , footer] = rows.map((row) => row.childNodes.find((node) => node.tagName));
       for (const inner of [header, footer]) {

@@ -1,8 +1,7 @@
 ---
+import PageFrame from '@/components/PageFrame.astro';
 import { pagePath, type PageRoute } from '@/routes';
-import Header from '@/components/Header.astro';
 import { defaultLocale, locales, messages, type Locale } from '@/i18n';
-import { repository } from '@/links';
 import '@/styles/theme.css';
 import '@/styles/global.css';
 
@@ -47,41 +46,29 @@ const pageUrl = (lang: Locale) => new URL(pagePath(lang, route), Astro.site);
         <link rel="alternate" hreflang="x-default" href={pageUrl(defaultLocale)} />
       </>
     )}
-    {!notFound && locale === defaultLocale && (
-      <script is:inline>
-        {
-          const links = document.querySelectorAll('link[hreflang]:not([hreflang="x-default"])');
-          const pages = new Map(Array.from(links, link => [link.hreflang, link.href]));
-          let target;
-          try {
-            target = pages.get(localStorage.getItem('locale'));
-          } catch {}
-          for (const tag of navigator.languages) {
-            if (target) break;
-            try {
-              const { language, script } = new Intl.Locale(tag).maximize();
-              target = pages.get(language + '-' + script) ?? pages.get(language);
-            } catch {
-              continue;
-            }
-          }
-          const current = document.documentElement.lang;
-          if (target && target !== pages.get(current) && new URLSearchParams(location.search).get('lang') !== current) {
-            location.replace(new URL(target).pathname + location.search + location.hash);
-          }
-        }
-      </script>
-    )}
+    <slot name="head" />
   </head>
   <body>
-    <Header locale={locale} route={route} repository={repository} />
-    <slot />
-    <footer>
-      <div class="window-width">
-        <a href={repository + '/issues'}>{copy.issues}</a>
-        <a href={repository + '/blob/main/LICENSE'}>{copy.license}</a>
-      </div>
-    </footer>
+    <PageFrame locale={locale} route={route}>
+      <slot />
+    </PageFrame>
+    <slot name="after" />
+    <script is:inline>
+      for (const link of document.querySelectorAll('#languages a')) {
+        link.addEventListener('click', () => {
+          link.search = location.search;
+          link.hash = location.hash;
+          try {
+            localStorage.setItem('locale', link.hreflang);
+          } catch {
+            // Keep English reachable when the browser blocks storage.
+            const params = new URLSearchParams(link.search);
+            params.set('lang', link.hreflang);
+            link.search = params.toString();
+          }
+        });
+      }
+    </script>
   </body>
 </html>
 
@@ -89,35 +76,5 @@ const pageUrl = (lang: Locale) => new URL(pagePath(lang, route), Astro.site);
   html {
     --footer-height: var(--header-height);
     scroll-padding-block-end: var(--footer-height);
-  }
-
-  footer {
-    position: sticky;
-    inset-block-end: 0;
-    background: var(--view);
-    font-size: 0.875rem;
-  }
-
-  footer div {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 24px;
-    min-block-size: var(--footer-height);
-    border-block-start: 1px solid var(--border);
-  }
-
-  footer a {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 44px;
-    min-inline-size: 44px;
-    color: var(--text-secondary);
-    text-decoration: none;
-  }
-
-  footer a:hover {
-    color: var(--text);
-    text-decoration: underline;
   }
 </style>

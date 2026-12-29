@@ -11,14 +11,15 @@ const { locale } = Astro.props;
 ---
 
 <Layout locale={locale}>
-  <main>
-    <Hero locale={locale} />
-    {/* P3: showcase */}
-  </main>
-</Layout>
+  <slot name="head" slot="head" />
+  <Hero locale={locale} />
+  <Fragment slot="after">
+    <slot />
+    <script>
+      import { playTypewriter } from '@/scripts/typewriter';
 
-<style>
-  @media (width < 768px) {
-    main { padding-block-end: var(--gutter); }
-  }
-</style>
+      const phrases = document.querySelector<HTMLElement>('[data-typewriter]');
+      if (phrases) playTypewriter(phrases);
+    </script>
+  </Fragment>
+</Layout>

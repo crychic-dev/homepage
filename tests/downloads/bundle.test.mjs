@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { parse } from 'parse5';
 
-const budgets = { home: 587, download: 5 * 1024, picker: 320, detection: 448 };
+const budgets = { home: 587, download: 5 * 1024, picker: 320, detection: 448, activation: 256 };
 const dist = new URL('../../dist/', import.meta.url);
 
 function* scripts(node) {
@@ -25,13 +25,16 @@ for (const prefix of ['', 'zh-hans/', 'zh-hant/', 'ja/']) {
     const pageScripts = (path) => [...scripts(parse(readFileSync(new URL(prefix + path + 'index.html', dist), 'utf8')))];
     const home = pageScripts('');
     const download = pageScripts('download/');
+    if (!prefix) {
+      const detection = home.shift();
+      const activation = home.shift();
+      assert.match(detection, /navigator.languages/);
+      assert.match(activation, /replaceChildren/);
+      assert.ok(gzipSync(detection).length <= budgets.detection);
+      assert.ok(gzipSync(activation).length <= budgets.activation);
+    }
     for (const scripts of [home, download]) {
-      if (!prefix) {
-        const detection = scripts.shift();
-        assert.match(detection, /navigator.languages/);
-        assert.ok(gzipSync(detection).length <= budgets.detection);
-      }
-      const picker = scripts.shift();
+      const picker = scripts.pop();
       assert.match(picker, /#languages/);
       assert.ok(gzipSync(picker).length <= budgets.picker);
     }
