@@ -89,7 +89,19 @@ test('all three upstream requests start independently with a 3s timeout each', a
   assert.deepEqual(started.map(([url]) => url), Object.values(stable));
   assert.deepEqual(timeout.mock.calls.map(({ arguments: args }) => args[0]), [3000, 3000, 3000]);
   assert.equal(new Set(started.map(([, options]) => options.signal)).size, 3);
-  assert.ok(started.every(([, options]) => options.redirect === 'error'));
+});
+
+test('Pages rejects upstream redirects without following them or accepting their bodies', async (t) => {
+  const { request, upstream, entries } = setup(t);
+  upstream.mock.mockImplementation(async () => new Response(fixture('release.yaml'), {
+    status: 302, headers: { Location: 'https://example.com/release.yaml' },
+  }));
+  const response = await request();
+  assert.equal(response.status, 503);
+  assert.equal(entries.size, 0);
+  const requests = upstream.mock.calls.map((call) => call.arguments);
+  assert.deepEqual(requests.map(([url]) => url), Object.values(stable));
+  assert.ok(requests.every(([, options]) => options.redirect === 'manual'));
 });
 
 test('HEAD warms the same GET cache, query parameters do not split it, channels stay isolated', async (t) => {

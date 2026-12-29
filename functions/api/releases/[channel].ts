@@ -20,7 +20,8 @@ interface PagesContext {
 
 async function readSource(url: string) {
   try {
-    const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(sourceTimeoutMs) });
+    // Workers requires a compatibility flag for redirect: 'error'. Reject 3xx without following them.
+    const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(sourceTimeoutMs) });
     if (response.status === 200) return { status: 200, body: await response.text() };
     await response.body?.cancel();
     return { status: response.status };
