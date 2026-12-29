@@ -111,11 +111,10 @@ export function setupDownloads(section: HTMLElement) {
 
     if (source) source.hidden = !available && !(failed && channel === 'canary');
     updateQR();
-    const direct = mobile || artifact?.parentElement === article;
-    if (direct) article.before(notice);
-    else article.after(notice);
+    const fileOption = artifact?.closest('.path');
+    (fileOption ?? article).prepend(notice);
     section.toggleAttribute('data-pending', loading);
-    notice.hidden = !failed && !missing && !(loading && direct);
+    notice.hidden = !failed && !missing && !(loading && (mobile || artifact));
     retry.hidden = !failed;
     const next = channel === 'stable' || (mobile && channel === 'beta') ? 'canary' : 'stable';
     alternate.hidden = !missing || (mobile && channel === 'canary') ||

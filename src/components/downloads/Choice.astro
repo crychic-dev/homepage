@@ -1,0 +1,17 @@
+---
+interface Props {
+  group?: string;
+  label: string;
+  selected?: boolean;
+}
+
+const { group, label, selected } = Astro.props;
+---
+
+{group && (
+  <label>
+    <input type="radio" name={group} checked={selected} />
+    {label}
+  </label>
+)}
+<div class="path"><slot /></div>

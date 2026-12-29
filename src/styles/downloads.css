@@ -5,11 +5,12 @@ html:has(#downloads) { scrollbar-gutter: stable; }
 }
 
 main:has(#downloads) { padding-block: clamp(24px, 4vh, 56px); }
+main:has(#downloads) + footer { position: static; }
 
 /* The OS links remain usable as fragment links if the module fails to load. */
 @media (scripting: enabled) {
   #downloads:not(.enhanced) [data-platform]:not(:target, :has(:target)),
-  #downloads[data-pending] .notice:not([hidden]) ~ :is(article, aside) { display: none; }
+  #downloads[data-pending] .notice:not([hidden]) ~ * { display: none; }
 }
 
 #downloads {
@@ -22,7 +23,6 @@ main:has(#downloads) { padding-block: clamp(24px, 4vh, 56px); }
 #downloads [hidden], #linux-method,
 #downloads:not(.enhanced) .copy,
 #downloads.enhanced .fallback,
-#downloads.enhanced [data-platform]:not(#linux) h3,
 #downloads:has(#channel option:checked:not([value="stable"])) [data-channel="stable"],
 #downloads:has(#channel option:checked:not([value="beta"])) [data-channel="beta"],
 #downloads:has(#channel option:checked:not([value="canary"])) [data-channel="canary"] {
@@ -88,7 +88,7 @@ main:has(#downloads) { padding-block: clamp(24px, 4vh, 56px); }
   border-radius: 6px;
 }
 
-#downloads.enhanced h2 {
+#downloads.enhanced :is(h2, h3) {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -103,7 +103,50 @@ main:has(#downloads) { padding-block: clamp(24px, 4vh, 56px); }
 #downloads p { margin: 10px 0; }
 #downloads .requirement { font-weight: 600; color: var(--text); }
 #downloads aside { margin-block-start: 24px; font-size: 0.875rem; }
-#downloads .source-actions, #downloads .file-row { margin-block: 16px; }
+#downloads .source-actions, #downloads .file-row { margin-block: 12px; }
+#downloads h3 + :is(p, .command, .source-actions),
+#downloads .path > :first-child, #downloads ol > :first-child { margin-block-start: 0; }
+
+#downloads .choices {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+  align-items: center;
+}
+#downloads .choices label {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-block-size: max(36px, var(--target));
+  min-inline-size: var(--target);
+  justify-items: center;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+#downloads .choices input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+#downloads .choices label:has(:focus-visible) {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+#downloads .choices label:hover, #downloads .choices label:has(:checked) { color: var(--text); }
+#downloads .choices label:has(:checked) { border-block-end: 2px solid var(--accent); padding-block-start: 2px; }
+#downloads .choices .path {
+  flex: 1 0 100%;
+  min-inline-size: 0;
+  order: 1;
+  padding-block-start: 16px;
+}
+#downloads .choices label:has(input:not(:checked)) + .path { display: none; }
 #downloads .suggested-action { padding-inline: 14px; text-align: center; }
 
 #downloads .live { container-type: inline-size; }
@@ -257,7 +300,7 @@ main:has(#downloads) { padding-block: clamp(24px, 4vh, 56px); }
 }
 
 @media (width < 700px) {
-  #downloads.enhanced #linux .methods, #downloads.enhanced #linux h3 { display: none; }
+  #downloads.enhanced #linux .methods { display: none; }
   #downloads.enhanced #linux-method { display: block; inline-size: 100%; margin-block-end: 18px; }
   #downloads .systems { grid-template-columns: 1fr 1.1fr 1.3fr 1.2fr 0.8fr; gap: 0; }
   #downloads .systems a { --height: 52px; flex-direction: column; gap: 3px; font-size: 0.8125rem; }

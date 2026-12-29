@@ -306,8 +306,14 @@ for (const [locale, path] of Object.entries(routes)) {
       assert.equal(info.attrs.class, 'file-info');
       assert.ok(info.children.some((child) => child.tagName === 'small'));
     }
-    const labels = find('summary').map(({ text }) => text);
-    for (const format of ['.deb', 'pacman']) assert.ok(labels.includes(copy.install.installFile.replace('{format}', format)));
+    for (const [method, count] of Object.entries({ debian: 2, arch: 3, nixos: 3, void: 2, slackware: 2, 'nix-darwin': 2 })) {
+      const paths = find('input', { type: 'radio', name: method });
+      assert.equal(paths.length, count, method);
+      assert.deepEqual(paths.map(({ attrs }) => 'checked' in attrs), paths.map((_, index) => index === 0), method);
+    }
+    for (const name of [copy.install.repository, '.deb', 'pacman', 'AUR', 'flake.nix', 'default.nix', 'npins']) {
+      assert.ok(find('label').some(({ text }) => text.trim() === name), name);
+    }
     assert.doesNotMatch(find('section', { id: 'downloads' })[0].text, /·/);
   });
 
