@@ -30,6 +30,10 @@ const cacheUrl = 'https://crychic.cachix.org';
 const cacheKey = 'crychic.cachix.org-1:4m+TnbPI+CZ0NxH4elwl8YWX/9HdtwnvxgDVUdrw0cI=';
 const latestStable = { url: releases + '/latest', channels: ['stable'] } as const;
 
+export function homebrewCask(channel: Channel) {
+  return 'crychic-dev/tap/crychic' + (channel === 'stable' ? '' : '@' + channel);
+}
+
 function storeSource(store: 'altstore' | 'sidestore', manualUrl: string) {
   return { openUrl: redirect + store + '/source?url=' + manualUrl, manualUrl };
 }
@@ -46,7 +50,7 @@ export function installCatalog(channel: Channel) {
   const rpm = updates + '/rpm/' + channel + '/crychic.repo';
   const flake = 'github:crychic-dev/crychic/' + channel;
   const flakeInput = 'inputs.crychic.url = "' + flake + '";';
-  const cask = 'crychic-dev/tap/crychic' + (channel === 'stable' ? '' : '@' + channel);
+  const cask = homebrewCask(channel);
 
   return {
     linux: [
@@ -110,11 +114,11 @@ sudo pacman-key --lsign-key "$(gpg --with-colons --show-keys crychic.asc | awk -
 nix.settings.extra-trusted-public-keys = [
   "${cacheKey}"
 ];`,
+          cacheOptions: `--option extra-substituters ${cacheUrl} --option extra-trusted-public-keys ${cacheKey}`,
         },
       },
       {
         id: 'gentoo', topic: 'gentoo', notes: ['localOverlay', 'glibc'],
-          cacheOptions: `--option extra-substituters ${cacheUrl} --option extra-trusted-public-keys ${cacheKey}`,
         releases: {
           ...latestStable,
           filenamePattern: 'crychic-bin-<ver>.ebuild',

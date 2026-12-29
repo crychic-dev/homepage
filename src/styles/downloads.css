@@ -175,6 +175,14 @@ main:has(#downloads) { padding-block: clamp(24px, 4vh, 56px); }
   font-weight: 600;
 }
 #downloads summary::marker { color: var(--text-secondary); font-size: 0.8em; }
+#downloads .maintenance {
+  margin-block-start: 24px;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+#downloads .maintenance details[open], #downloads .maintenance summary:hover { color: var(--text); }
+#downloads .maintenance details[open] { padding-block-end: 6px; }
+#downloads .maintenance .command-label { margin-block: 14px 4px; font-weight: 600; }
 #downloads ol {
   list-style: none;
   counter-reset: step;

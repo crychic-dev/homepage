@@ -1,0 +1,110 @@
+---
+import { messages, type Locale } from '@/i18n';
+import { homebrewCask, type InstallMethod } from '@/lib/downloads/server/catalog';
+import { channels } from '@/lib/downloads/types';
+import Command from './Command.astro';
+
+interface Props {
+  locale: Locale;
+  id: InstallMethod['id'];
+}
+
+type Step = string | { command: string | string[]; label?: string };
+type Guide = { update: Step[]; uninstall: Step[] };
+
+const { id, locale } = Astro.props;
+const copy = messages[locale].install;
+const automatic = [copy.selfUpdating, copy.channelPath];
+const flake = { label: 'flake.nix', command: 'nix flake update crychic' };
+const nixRemoval = [copy.removeNix];
+const androidRemoval = [copy.removeAndroid];
+const iosRemoval = [copy.removeIos];
+const store = (name: string) => copy.updateStore.replace('{store}', name);
+const guides: Record<Props['id'], Guide> = {
+  flatpak: {
+    update: [copy.softwareUpdate, { command: 'flatpak update --user moe.crychic.crychic' }],
+    uninstall: [{ command: 'flatpak uninstall --user moe.crychic.crychic' }],
+  },
+  appimage: { update: automatic, uninstall: [copy.removeImage] },
+  debian: {
+    update: [...automatic, { label: 'APT', command: 'sudo apt update\nsudo apt install --only-upgrade crychic' }],
+    uninstall: [
+      { command: 'sudo apt remove crychic' },
+      { label: copy.removeApt, command: 'sudo rm /etc/apt/sources.list.d/crychic.sources /etc/apt/keyrings/crychic.gpg' },
+    ],
+  },
+  arch: {
+    update: [
+      { label: copy.systemUpdate, command: 'sudo pacman -Syu' },
+      copy.archUpdate, copy.channelPath,
+      { label: 'AUR', command: 'paru -S crychic-git' },
+    ],
+    uninstall: [
+      { command: 'sudo pacman -R crychic' }, copy.removePacman,
+      { label: 'AUR', command: 'sudo pacman -R crychic-git' },
+    ],
+  },
+  'rpm-dnf': {
+    update: [{ command: 'sudo dnf upgrade crychic' }],
+    uninstall: [
+      { command: 'sudo dnf remove crychic' },
+      { label: copy.removeRepo, command: 'sudo rm /etc/yum.repos.d/crychic.repo' },
+    ],
+  },
+  'rpm-zypper': {
+    update: [{ command: 'sudo zypper update crychic' }],
+    uninstall: [
+      { command: 'sudo zypper remove crychic' },
+      { label: copy.removeRepo, command: channels.map((channel) => 'sudo zypper removerepo crychic-' + channel) },
+    ],
+  },
+  nixos: {
+    update: [flake, { label: 'npins', command: 'npins update crychic' }, copy.rebuild],
+    uninstall: nixRemoval,
+  },
+  gentoo: {
+    update: [copy.repeatFile],
+    uninstall: [{ command: 'sudo emerge --deselect net-im/crychic-bin && sudo emerge --depclean net-im/crychic-bin' }],
+  },
+  void: {
+    update: [{ command: 'sudo xbps-install -Su crychic' }, copy.repeatFile],
+    uninstall: [
+      { command: 'sudo xbps-remove crychic' },
+      { label: copy.removeRepo, command: 'sudo rm /etc/xbps.d/crychic.conf' },
+    ],
+  },
+  slackware: {
+    update: [{ command: 'sudo slackpkg update\nsudo slackpkg upgrade crychic' }, copy.repeatFile],
+    uninstall: [{ command: 'sudo removepkg crychic' }, copy.removeSlack],
+  },
+  tarball: { update: [copy.tarball], uninstall: [copy.removeFolder] },
+  dmg: { update: automatic, uninstall: [copy.removeMac] },
+  homebrew: {
+    update: [...automatic, { label: 'Homebrew', command: channels.map((channel) => 'brew upgrade --cask --greedy ' + homebrewCask(channel)) }],
+    uninstall: [{ command: channels.map((channel) => 'brew uninstall --cask ' + homebrewCask(channel)) }],
+  },
+  'nix-darwin': { update: [flake, copy.rebuild, copy.updateCask], uninstall: nixRemoval },
+  setup: { update: automatic, uninstall: [copy.removeWindows] },
+  scoop: { update: [{ command: 'scoop update crychic' }], uninstall: [{ command: 'scoop uninstall crychic' }] },
+  fdroid: { update: [store('F-Droid')], uninstall: androidRemoval },
+  apk: { update: [copy.updateApk], uninstall: androidRemoval },
+  altstore: { update: [store('AltStore Classic')], uninstall: iosRemoval },
+  sidestore: { update: [store('SideStore')], uninstall: iosRemoval },
+  ipa: { update: [copy.updateIpa], uninstall: iosRemoval },
+};
+const actions = ['update', 'uninstall'] as const;
+---
+
+<div class="maintenance">
+  {actions.map((action) => (
+    <details name={'maintenance-' + id}>
+      <summary>{copy[action]}</summary>
+      {guides[id][action].map((step) => typeof step === 'string' ? <p>{step}</p> : (
+        <>
+          {step.label && <p class="command-label">{step.label}</p>}
+          <Command text={step.command} label={copy.copy} />
+        </>
+      ))}
+    </details>
+  ))}
+</div>

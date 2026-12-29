@@ -131,7 +131,6 @@ const repoSteps = 'commands' in method && 'repository' in method.commands;
         <Command text={method.releases.commandTemplate} label={copy.copy} />
       </li>
     </ol>
-    {method.id === 'tarball' && <p>{copy.tarball}</p>}
   </div>
 )}
 
@@ -147,7 +146,6 @@ const repoSteps = 'commands' in method && 'repository' in method.commands;
   </>
 )}
 {method.id === 'setup' && <p>{copy.setup}</p>}
-{'notes' in method && method.notes.some((note) => note === 'selfUpdating') && <p>{copy.selfUpdating}</p>}
 {(method.id === 'homebrew' || method.id === 'scoop') && (
   <>
     <ol><li>{method.id === 'scoop' ? copy.scoop : copy.install}<Command text={command('install')} label={copy.copy} /></li></ol>

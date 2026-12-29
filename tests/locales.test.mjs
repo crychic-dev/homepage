@@ -267,6 +267,32 @@ for (const [locale, path] of Object.entries(routes)) {
     assert.equal(find('template').length, channels.length);
   });
 
+  test(path + 'download/ keeps maintenance collapsed and scoped to the installed method', () => {
+    const find = elements(path + 'download/index.html');
+    for (const { attrs: { id } } of find('article')) {
+      const panels = find('details', { name: 'maintenance-' + id });
+      assert.deepEqual(panels.map(({ children }) => textContent(children.find((child) => child.tagName === 'summary'))),
+        [copy.install.update, copy.install.uninstall], id);
+      for (const { attrs, children } of panels) {
+        assert.ok(!('open' in attrs));
+        assert.ok(children.some((child) => child.tagName !== 'summary' && textContent(child).trim()), id);
+      }
+      assert.doesNotMatch(panels[0].text, /sudo rm |uninstall |removerepo/);
+    }
+    const guide = (id) => find('details', { name: 'maintenance-' + id }).map(({ text }) => text);
+    assert.ok(guide('appimage')[0].includes(copy.install.channelPath));
+    assert.ok(guide('fdroid')[0].includes('F-Droid'));
+    assert.ok(guide('nixos')[0].includes('npins update crychic'));
+    assert.ok(guide('nix-darwin')[0].includes('nix flake update crychic'));
+    assert.ok(guide('debian')[1].includes('/etc/apt/keyrings/crychic.gpg'));
+    assert.ok(guide('arch')[1].includes('/etc/pacman.conf'));
+    for (const channel of channels) {
+      const commands = find('code', { 'data-channel': channel }).map(({ text }) => text);
+      assert.ok(commands.includes('sudo zypper removerepo crychic-' + channel));
+      assert.ok(commands.includes('brew uninstall --cask crychic-dev/tap/crychic' + (channel === 'stable' ? '' : '@' + channel)));
+    }
+  });
+
   test(path + 'download/ links each localized action to its own version and size', () => {
     const find = elements(path + 'download/index.html');
     const formats = { appimage: 'AppImage', deb: '.deb', pacman: 'pacman', setup: 'EXE', dmg: 'DMG', apk: 'APK', ipa: 'IPA' };
