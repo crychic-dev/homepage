@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { parse } from 'parse5';
 
-const budgets = { home: 587, download: 5 * 1024 };
+const budgets = { home: 587, download: 5 * 1024, picker: 320, detection: 448 };
 const dist = new URL('../../dist/', import.meta.url);
 
 function* scripts(node) {
@@ -24,12 +24,22 @@ for (const prefix of ['', 'zh-hans/', 'zh-hant/', 'ja/']) {
   test('/' + prefix + ' keeps downloads off the homepage and server code out of the browser', () => {
     const pageScripts = (path) => [...scripts(parse(readFileSync(new URL(prefix + path + 'index.html', dist), 'utf8')))];
     const home = pageScripts('');
+    const download = pageScripts('download/');
+    for (const scripts of [home, download]) {
+      if (!prefix) {
+        const detection = scripts.shift();
+        assert.match(detection, /navigator.languages/);
+        assert.ok(gzipSync(detection).length <= budgets.detection);
+      }
+      const picker = scripts.shift();
+      assert.match(picker, /#languages/);
+      assert.ok(gzipSync(picker).length <= budgets.picker);
+    }
     assert.equal(home.length, 1);
     assert.match(home[0], /data-typewriter/);
     assert.ok(gzipSync(home[0]).length <= budgets.home);
     assert.doesNotMatch(home[0], /fetch\(|api\/releases|DateTimeFormat/);
 
-    const download = pageScripts('download/');
     const js = download.join('\n');
     assert.match(js, /updates\.crychic\.moe/);
     assert.doesNotMatch(js, /·/);

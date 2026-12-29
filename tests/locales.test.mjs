@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { parse } from 'parse5';
 import { messages } from '../src/i18n/index.ts';
 import { channels } from '../src/lib/downloads/types.ts';
@@ -50,6 +51,62 @@ function elements(page) {
     node.tag === name && Object.entries(attrs).every(([key, value]) => node.attrs[key] === value)
   );
 }
+
+function visit(page, languages, localStorage, search = '?channel=beta') {
+  const find = elements(page);
+  const links = find('link', { rel: 'alternate' }).map(({ attrs }) => attrs)
+    .filter(link => link.hreflang !== 'x-default');
+  const choices = find('a').filter(({ attrs }) => attrs.hreflang).map(({ attrs }) => ({
+    ...attrs,
+    addEventListener(event, handler) { this[event] = handler; },
+  }));
+  const document = {
+    documentElement: find('html')[0].attrs,
+    querySelectorAll: selector => selector === '#languages a' ? choices : links,
+  };
+  const location = { search, hash: '#appimage', replace(url) { this.redirect = url; } };
+  for (const { attrs, text } of find('script')) {
+    if (!attrs.type) runInNewContext(text, { document, navigator: { languages }, localStorage, location, URL, URLSearchParams });
+  }
+  return { redirect: location.redirect, choices };
+}
+
+test('unprefixed routes follow browser preference order and Chinese script', () => {
+  const storage = { getItem: () => null };
+  for (const [tags, prefix] of [
+    [['fr', 'ja-JP', 'zh-CN'], '/ja/'],
+    [['zh'], '/zh-hans/'], [['zh-SG'], '/zh-hans/'], [['zh-Hans-TW'], '/zh-hans/'],
+    [['zh-TW'], '/zh-hant/'], [['zh-HK'], '/zh-hant/'], [['zh-Hant-CN'], '/zh-hant/'],
+    [['en-US', 'ja'], null], [['fr'], null],
+  ]) {
+    const { redirect } = visit('/download/index.html', tags, storage);
+    assert.equal(redirect, prefix ? prefix + 'download/?channel=beta#appimage' : undefined, tags.join());
+  }
+});
+
+test('manual choices override detection, including English, without redirecting localized pages or 404s', () => {
+  const saved = new Map();
+  const storage = { getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value) };
+  const open = page => visit(page, ['ja'], storage);
+  const { choices } = open('/ja/index.html');
+  choices.find(link => link.hreflang === 'zh-Hant').click();
+  assert.equal(open('/index.html').redirect, '/zh-hant/?channel=beta#appimage');
+  assert.equal(open('/ja/download/index.html').redirect, undefined);
+  assert.equal(open('/404.html').redirect, undefined);
+  choices.find(link => link.hreflang === 'en').click();
+  assert.equal(open('/index.html').redirect, undefined);
+});
+
+test('blocked storage still allows switching back to English', () => {
+  const blocked = () => { throw new Error('storage disabled'); };
+  const storage = { getItem: blocked, setItem: blocked };
+  assert.equal(visit('/index.html', ['ja'], storage).redirect, '/ja/?channel=beta#appimage');
+  const english = visit('/ja/index.html', ['ja'], storage).choices.find(link => link.hreflang === 'en');
+  english.click();
+  assert.equal(english.hash, '#appimage');
+  assert.equal(new URLSearchParams(english.search).get('channel'), 'beta');
+  assert.equal(visit('/index.html', ['ja'], storage, english.search).redirect, undefined);
+});
 
 for (const [locale, path] of Object.entries(routes)) {
   const copy = messages[locale];
@@ -126,7 +183,7 @@ for (const [locale, path] of Object.entries(routes)) {
     assert.equal(find('p')[0].text, copy.heroSubtitle);
     assert.equal(find('a', { class: 'flat suggested-action', href: path + 'download/' })[0].text, copy.getCrychic);
     assert.equal(find('section', { id: 'downloads' }).length, 0);
-    const scripts = find('script');
+    const scripts = find('script').filter(({ attrs }) => attrs.type === 'module');
     assert.equal(scripts.length, 1);
     assert.match(scripts[0].text, /data-typewriter/);
     assert.doesNotMatch(scripts[0].text, /fetch\(|api\/releases/);

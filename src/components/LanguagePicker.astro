@@ -33,6 +33,23 @@ const copy = messages[locale];
   ))}
 </ul>
 
+<script is:inline>
+  for (const link of document.querySelectorAll('#languages a')) {
+    link.addEventListener('click', () => {
+      link.search = location.search;
+      link.hash = location.hash;
+      try {
+        localStorage.setItem('locale', link.hreflang);
+      } catch {
+        // Keep English reachable when the browser blocks storage.
+        const params = new URLSearchParams(link.search);
+        params.set('lang', link.hreflang);
+        link.search = params.toString();
+      }
+    });
+  }
+</script>
+
 <style>
   ul {
     position: absolute;

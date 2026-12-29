@@ -47,6 +47,31 @@ const pageUrl = (lang: Locale) => new URL(pagePath(lang, route), Astro.site);
         <link rel="alternate" hreflang="x-default" href={pageUrl(defaultLocale)} />
       </>
     )}
+    {!notFound && locale === defaultLocale && (
+      <script is:inline>
+        {
+          const links = document.querySelectorAll('link[hreflang]:not([hreflang="x-default"])');
+          const pages = new Map(Array.from(links, link => [link.hreflang, link.href]));
+          let target;
+          try {
+            target = pages.get(localStorage.getItem('locale'));
+          } catch {}
+          for (const tag of navigator.languages) {
+            if (target) break;
+            try {
+              const { language, script } = new Intl.Locale(tag).maximize();
+              target = pages.get(language + '-' + script) ?? pages.get(language);
+            } catch {
+              continue;
+            }
+          }
+          const current = document.documentElement.lang;
+          if (target && target !== pages.get(current) && new URLSearchParams(location.search).get('lang') !== current) {
+            location.replace(new URL(target).pathname + location.search + location.hash);
+          }
+        }
+      </script>
+    )}
   </head>
   <body>
     <Header locale={locale} route={route} repository={repository} />
