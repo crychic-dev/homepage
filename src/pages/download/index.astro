@@ -2,6 +2,7 @@
 import Downloads from '@/components/Downloads.astro';
 import { defaultLocale, type Locale } from '@/i18n';
 import Layout from '@/layouts/Layout.astro';
+import downloadStyles from '@/styles/downloads.css?url';
 
 interface Props {
   locale?: Locale;
@@ -11,6 +12,7 @@ const { locale = defaultLocale } = Astro.props;
 ---
 
 <Layout locale={locale} route="download">
+  <link slot="head" rel="stylesheet" href={downloadStyles} />
   <main>
     <Downloads locale={locale} />
   </main>

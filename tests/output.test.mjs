@@ -44,10 +44,20 @@ test('each locale builds a homepage, download page and 404', () => {
 
 for (const page of pages) {
   const document = parse(readFileSync(new URL(page, dist), 'utf8'));
+  const html = document.childNodes.find((node) => node.tagName === 'html');
+  const head = html.childNodes.find((node) => node.tagName === 'head');
+
+  test(page + ' loads the download styles only on the download route', () => {
+    const css = head.childNodes.map((node) => {
+      if (node.tagName === 'style') return node.childNodes.map((child) => child.value).join('');
+      if (node.tagName !== 'link') return '';
+      const { rel, href } = attributes(node);
+      return rel === 'stylesheet' ? readFileSync(new URL('.' + href, dist), 'utf8') : '';
+    }).join('');
+    assert.equal(css.includes('#downloads'), page.endsWith('download/index.html'));
+  });
 
   test(page + ' links the fallback, SVG and touch icons', () => {
-    const html = document.childNodes.find((node) => node.tagName === 'html');
-    const head = html.childNodes.find((node) => node.tagName === 'head');
     const icons = head.childNodes.filter((node) => node.tagName === 'link')
       .map(attributes)
       .filter(({ rel }) => rel === 'icon' || rel === 'apple-touch-icon');
