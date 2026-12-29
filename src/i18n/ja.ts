@@ -32,7 +32,6 @@ export default {
     downloadFile: '{format} をダウンロード',
     repository: 'リポジトリ',
     arch: 'CPU アーキテクチャ',
-    choose: 'CPU を選択',
     close: '閉じる',
     copy: 'コピー',
     fromFolder: 'ダウンロード先のフォルダで実行',

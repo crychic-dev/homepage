@@ -1,6 +1,6 @@
 ---
 import { messages, type Locale } from '@/i18n';
-import type { Download } from '@/lib/downloads/types';
+import { architectures, type Download } from '@/lib/downloads/types';
 import { repository } from '@/links';
 import Command from './Command.astro';
 
@@ -14,6 +14,7 @@ const guide = messages[locale].install;
 const formats = { appimage: 'AppImage', deb: '.deb', pacman: 'pacman', setup: 'EXE', dmg: 'DMG', apk: 'APK', ipa: 'IPA' };
 const action = guide.downloadFile.replace('{format}', formats[kind]);
 const linux = kind === 'appimage' || kind === 'deb' || kind === 'pacman';
+const menu = 'architectures-' + kind;
 ---
 
 <div data-artifact={kind}>
@@ -28,19 +29,26 @@ const linux = kind === 'appimage' || kind === 'deb' || kind === 'pacman';
         <small></small>
       </div>
       <div class="file-actions">
-        {(linux || kind === 'setup') && (
-          <select data-arch aria-label={guide.arch}>
-            <option value="" disabled>{guide.choose}</option>
-            <option value="x64">x64</option>
-            <option value="arm64">ARM64</option>
-          </select>
-        )}
         <a class="flat suggested-action" data-download aria-label={action} aria-describedby={'file-' + kind}>
-          <span>{action}</span>
-          {linux && <span class="compact">{messages[locale].downloads}</span>}
+          {action}
         </a>
+        {(linux || kind === 'setup') && (
+          <>
+            <button type="button" class="flat suggested-action" popovertarget={menu} aria-label={action + ': ' + guide.arch}>
+              <span>{action}</span>
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="m2 4 4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none" />
+              </svg>
+            </button>
+            <div popover id={menu} aria-label={guide.arch} role="group">
+              {architectures.map((arch) => (
+                <a class="flat" data-arch={arch}>{arch === 'x64' ? 'x64' : 'ARM64'}<small></small></a>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </div>
-    {linux && <div class="run" hidden><h4>{guide.fromFolder}</h4><Command label={guide.copy} /></div>}
+    {linux && <div class="run"><h4>{guide.fromFolder}</h4><Command label={guide.copy} /></div>}
   </div>
 </div>

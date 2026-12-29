@@ -32,7 +32,6 @@ export default {
     downloadFile: '下载 {format}',
     repository: '软件源',
     arch: '处理器架构',
-    choose: '选择架构',
     close: '关闭',
     copy: '复制',
     fromFolder: '在下载目录运行',

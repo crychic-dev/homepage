@@ -2,7 +2,7 @@ import { fetchReleases } from '@/lib/downloads/resolve';
 import { formatVersion } from '@/lib/downloads/version';
 import { detectPlatform } from '@/lib/downloads/platform';
 import { linuxInstallCommand } from '@/lib/downloads/release-file';
-import { readSelection, selectionUrl } from '@/lib/downloads/selection';
+import { primaryDownload, readSelection, selectionUrl } from '@/lib/downloads/selection';
 import type { Arch, Channel, Download, Platform, ReleasePayload } from '@/lib/downloads/types';
 import type en from '@/i18n/en';
 
@@ -18,32 +18,36 @@ const size = new Intl.NumberFormat(locale, {
 
 function showArtifact(container: HTMLElement, files: Download[], arch: Arch | null) {
   const live = container.querySelector<HTMLElement>('.live')!;
-  const link = live.querySelector<HTMLAnchorElement>('[data-download]')!;
-  const run = live.querySelector<HTMLElement>('.run');
-  const picker = live.querySelector('select');
   const candidates = files.filter((file) => file.kind === container.dataset.artifact);
-  live.hidden = candidates.length === 0;
-  if (run) run.hidden = true;
-  link.hidden = true;
-  link.removeAttribute('href');
-  if (live.hidden) return false;
-
-  if (picker) {
-    for (const option of picker.options) option.disabled = !candidates.some((file) => file.arch === option.value);
-    picker.value = arch && candidates.some((file) => file.arch === arch) ? arch : '';
+  const [first, second] = candidates;
+  const file = primaryDownload(candidates, arch);
+  const mixed = second && first.version !== second.version;
+  const fileSize = (item: Download) => size.format(item.size / 1_000_000);
+  live.hidden = !first;
+  for (const link of live.querySelectorAll('a')) {
+    const option = link.dataset.arch;
+    const target = option ? candidates.find((item) => item.arch === option) : file;
+    if (!target) {
+      link.removeAttribute('href');
+      continue;
+    }
+    link.href = target.url;
+    if (option) {
+      const version = mixed ? formatVersion(target.version, locale).join(' ') + ' ' : '';
+      link.querySelector('small')!.textContent = version + fileSize(target);
+    }
   }
-  const file = picker ? candidates.find((file) => file.arch === picker.value) : candidates[0];
-  if (!file) return true;
-  if (run && file.platform === 'linux') {
-    run.querySelector('code')!.textContent = linuxInstallCommand(file);
-    run.hidden = false;
-  }
-  link.href = file.url;
-  const [title, detail] = formatVersion(file.version, locale);
+  if (!first) return false;
+  const [title, detail] = formatVersion(file?.version ?? (mixed ? 'Crychic' : first.version), locale);
   live.querySelector('strong')!.textContent = title;
   live.querySelector('samp')!.textContent = detail;
-  live.querySelector('small')!.textContent = size.format(file.size / 1_000_000);
-  link.hidden = false;
+  const picker = live.querySelector<HTMLButtonElement>('[popovertarget]');
+  if (picker) picker.hidden = !second;
+  if (file) {
+    const label = file.arch === 'x64' ? 'x64' : 'ARM64';
+    live.querySelector('small')!.textContent = (picker ? label + '  ' : '') + fileSize(file);
+    if (file.platform === 'linux') live.querySelector('code')!.textContent = linuxInstallCommand(file);
+  }
   return true;
 }
 
@@ -55,18 +59,13 @@ export function setupDownloads(section: HTMLElement) {
   const retry = notice.querySelector<HTMLButtonElement>('[data-retry]')!;
   const alternate = notice.querySelector<HTMLButtonElement>('[data-switch]')!;
   const feedback = section.querySelector<HTMLElement>('.feedback')!;
-  const panels = Array.from(section.querySelectorAll<HTMLElement>('[data-platform]'));
+  const panels = [...section.querySelectorAll<HTMLElement>('[data-platform]')];
   const links = section.querySelectorAll<HTMLAnchorElement>('[data-os], [data-method]');
   const methods = Object.fromEntries(panels.map((panel) => [panel.id,
     Array.from(panel.querySelectorAll('article'), (article) => article.id),
   ])) as Record<Platform, string[]>;
-  const { userAgentData, userAgent, platform, maxTouchPoints }: Parameters<typeof detectPlatform>[0] & {
-    userAgentData?: UserAgentData;
-  } = navigator;
-  const detect = (values = {}) => detectPlatform({
-    userAgent, platform, maxTouchPoints, clientHints: { platform: userAgentData?.platform, ...values },
-  });
-  const device = detect();
+  const { userAgentData } = navigator as Navigator & { userAgentData?: UserAgentData };
+  const device = detectPlatform(navigator, userAgentData);
   const readLocation = () => readSelection(new URLSearchParams(location.search), methods, device.platform);
   let state = readLocation();
   let current: URL;
@@ -95,7 +94,8 @@ export function setupDownloads(section: HTMLElement) {
     const { os, method, channel } = state;
     const panel = document.getElementById(os)!;
     const mobile = os === 'android' || os === 'ios';
-    const result = payload?.[mobile ? os : 'desktop'];
+    const feed = mobile ? os : 'desktop';
+    const result = payload?.[feed];
     const files = result?.status === 'available'
       ? result.downloads.filter((file) => file.platform === os) : [];
     const arch = manualArch[os] ?? (os === device.platform ? device.arch : null);
@@ -115,7 +115,7 @@ export function setupDownloads(section: HTMLElement) {
     retry.hidden = !failed;
     const next = channel === 'stable' || (mobile && channel === 'beta') ? 'canary' : 'stable';
     alternate.hidden = !missing || (mobile && channel === 'canary') ||
-      cache.get(next)?.[mobile ? os : 'desktop'].status === 'unavailable';
+      cache.get(next)?.[feed].status === 'unavailable';
     alternate.value = next;
     alternate.textContent = next === 'stable' ? copy.viewStable : copy.viewCanary;
     let message = failed ? copy.failed : copy.loading;
@@ -129,6 +129,7 @@ export function setupDownloads(section: HTMLElement) {
 
   function select() {
     const { os, method, channel } = state;
+    section.querySelectorAll<HTMLElement>('[popover]').forEach((menu) => menu.hidePopover?.());
     feedback.textContent = '';
     picker.value = channel;
     if (os === 'linux') linuxMethod.value = method;
@@ -146,8 +147,7 @@ export function setupDownloads(section: HTMLElement) {
     for (const link of links) {
       const target = (link.dataset.os ?? link.closest('[data-platform]')!.id) as Platform;
       const active = link.dataset.os ? target === os : link.dataset.method === method;
-      if (active) link.setAttribute('aria-current', 'true');
-      else link.removeAttribute('aria-current');
+      link.ariaCurrent = active ? 'true' : null;
       link.href = active ? current.href : selectionUrl(current, {
         channel, os: target, method: link.dataset.method ?? methods[target][0],
       }).href;
@@ -196,6 +196,11 @@ export function setupDownloads(section: HTMLElement) {
   section.classList.add('enhanced');
   section.addEventListener('click', (event) => {
     const target = event.target as Element;
+    const option = target.closest<HTMLAnchorElement>('[data-arch]');
+    if (option) {
+      manualArch[state.os] = option.dataset.arch as Arch;
+      return select();
+    }
     const button = target.closest<HTMLElement>('.copy');
     if (button) return void copyCommand(button);
     const link = target.closest<HTMLAnchorElement>('[data-os], [data-method]');
@@ -214,10 +219,6 @@ export function setupDownloads(section: HTMLElement) {
     } else if (target === linuxMethod) {
       state.method = linuxMethod.value;
       select();
-    } else if (target.hasAttribute('data-arch')) {
-      feedback.textContent = '';
-      manualArch[state.os] = target.value as Arch;
-      render();
     }
   });
   retry.addEventListener('click', load);
@@ -228,7 +229,7 @@ export function setupDownloads(section: HTMLElement) {
   });
   void load();
   userAgentData?.getHighEntropyValues?.(['architecture', 'bitness', 'wow64']).then((values) => {
-    device.arch = detect(values).arch;
+    device.arch = detectPlatform(navigator, values).arch;
     render();
   }).catch(() => {});
 }

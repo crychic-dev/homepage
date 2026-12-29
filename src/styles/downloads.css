@@ -208,7 +208,7 @@ main:has(#downloads) + footer { position: static; }
   border-radius: 10px;
   background: var(--card);
 }
-#downloads .file-info, #downloads .file-actions { display: contents; }
+#downloads .file-info { display: contents; }
 #downloads .version { margin-inline-end: auto; }
 #downloads .version strong { font-weight: 600; }
 #downloads .version samp {
@@ -216,37 +216,56 @@ main:has(#downloads) + footer { position: static; }
   color: var(--text-secondary);
   font: 0.75rem/1.4 var(--font-mono);
 }
-#downloads .file-row select { flex: none; background: var(--active); }
-#downloads .file-row select:not(:has([value=""]:checked)) { inline-size: 96px; }
-#downloads .file-row:has([data-download][hidden]) .file-info { display: none; }
-#downloads .file-info small {
-  order: 1;
+#downloads .file-row small {
   font-size: 0.8125rem;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
-  white-space: nowrap;
+  white-space: pre;
 }
-#downloads [data-download] { order: 2; flex: none; }
-#downloads [data-download] .compact { display: none; }
+#downloads .file-actions { display: flex; flex: none; }
+#downloads .live:has([data-download]:not([href])) :is(.file-info small, .run),
+#downloads [data-download]:not([href]),
+#downloads [data-download][href] + button span { display: none; }
+#downloads [data-download]:has(+ button:not([hidden])) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+#downloads [data-download][href] + button {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-inline-start: 1px solid color-mix(in srgb, var(--on-accent) 40%, transparent);
+  padding-inline: 10px;
+}
+#downloads .file-actions [popover] {
+  padding: 6px;
+  min-inline-size: 11rem;
+  max-inline-size: calc(100% - 2 * var(--gutter) - 12px);
+  background: var(--popover);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 6px);
+  box-shadow: 0 4px 14px var(--shadow);
+}
+@supports (top: anchor(bottom)) {
+  #downloads .file-actions [popover] {
+    position-anchor: auto;
+    inset: anchor(bottom) anchor(right) auto auto;
+    margin: 4px 0;
+    position-try-fallbacks: flip-block;
+  }
+}
+#downloads [data-arch] small { white-space: normal; text-align: end; }
+#downloads [data-arch] {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
 
 @container (width < 520px) {
   #downloads .file-row { flex-direction: column; align-items: stretch; }
-  #downloads .file-info, #downloads .file-actions {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  #downloads .file-info { align-items: baseline; }
-  #downloads .file-actions { align-items: center; }
-  #downloads [data-download] { margin-inline-start: auto; }
-}
-
-/* The Linux method picker or package heading already names the format. */
-@container (width < 330px) {
-  #downloads .file-row { padding-inline: 8px; }
-  #downloads .file-actions { gap: 6px; }
-  #downloads [data-download] span:has(+ .compact) { display: none; }
-  #downloads [data-download] .compact { display: inline; }
+  #downloads .file-info { display: flex; align-items: baseline; gap: 8px; }
+  #downloads .file-actions { align-self: end; }
 }
 
 #downloads .notice {

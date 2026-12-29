@@ -301,6 +301,24 @@ for (const [locale, path] of Object.entries(routes)) {
     }
   });
 
+  test(path + 'download/ offers direct architecture links for Windows and Linux packages only', () => {
+    const find = elements(path + 'download/index.html');
+    assert.equal(find('select', { 'data-arch': '' }).length, 0);
+    const menus = find('div', { popover: '', 'aria-label': copy.install.arch });
+    assert.equal(menus.length, 4);
+    for (const kind of ['appimage', 'deb', 'pacman', 'setup']) {
+      const id = 'architectures-' + kind;
+      const [trigger] = find('button', { popovertarget: id });
+      const [menu] = find('div', { id, popover: '', 'aria-label': copy.install.arch });
+      const [action] = find('a', { 'data-download': '', 'aria-describedby': 'file-' + kind });
+      assert.equal(trigger.text.trim(), action.text.trim());
+      assert.ok(trigger.attrs['aria-label'].includes(copy.install.arch));
+      const links = menu.children.filter((node) => node.tagName === 'a');
+      assert.deepEqual(links.map((node) => node.attrs.find(({ name }) => name === 'data-arch').value), ['x64', 'arm64']);
+      assert.deepEqual(links.map(textContent), ['x64', 'ARM64']);
+    }
+  });
+
   test(path + 'download/ links each localized action to its own version and size', () => {
     const find = elements(path + 'download/index.html');
     const formats = { appimage: 'AppImage', deb: '.deb', pacman: 'pacman', setup: 'EXE', dmg: 'DMG', apk: 'APK', ipa: 'IPA' };
@@ -309,7 +327,7 @@ for (const [locale, path] of Object.entries(routes)) {
       const [action] = find('a', { 'data-download': '', 'aria-describedby': id });
       const label = copy.install.downloadFile.replace('{format}', format);
       assert.equal(action.attrs['aria-label'], label);
-      assert.equal(textContent(action.children.find((node) => node.tagName === 'span')), label);
+      assert.equal(action.text.trim(), label);
       const [info] = find('div', { id });
       assert.equal(info.attrs.class, 'file-info');
       assert.ok(info.children.some((child) => child.tagName === 'small'));

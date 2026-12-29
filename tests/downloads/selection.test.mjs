@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readSelection, selectionUrl } from '../../src/lib/downloads/selection.ts';
+import { primaryDownload, readSelection, selectionUrl } from '../../src/lib/downloads/selection.ts';
 import { installCatalog } from '../../src/lib/downloads/server/catalog.ts';
 import { channels } from '../../src/lib/downloads/types.ts';
 
@@ -8,6 +8,19 @@ const methods = Object.fromEntries(Object.entries(installCatalog('stable')).map(
   os, entries.map(({ id }) => id),
 ]));
 const read = (params) => readSelection(new URLSearchParams(params), methods, 'windows');
+
+test('one package always links directly; multiple packages require an architecture match', () => {
+  const intel = { arch: 'x64', url: 'x64.exe' };
+  const arm = { arch: 'arm64', url: 'arm64.exe' };
+  assert.equal(primaryDownload([], 'x64'), undefined);
+  assert.equal(primaryDownload([arm], null), arm);
+  assert.equal(primaryDownload([arm], 'x64'), arm);
+  for (const files of [[intel, arm], [arm, intel]]) {
+    assert.equal(primaryDownload(files, null), undefined);
+    assert.equal(primaryDownload(files, 'x64'), intel);
+    assert.equal(primaryDownload(files, 'arm64'), arm);
+  }
+});
 
 test('the OS overrides detection and a method alone implies its platform', () => {
   assert.deepEqual(read(''), { os: 'windows', method: 'setup', channel: 'stable' });

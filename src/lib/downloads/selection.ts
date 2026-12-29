@@ -1,4 +1,8 @@
-import { channels, platforms, type Channel, type Platform } from './types.ts';
+import { channels, platforms, type Arch, type Channel, type Download, type Platform } from './types.ts';
+
+export function primaryDownload(files: Download[], arch: Arch | null) {
+  return files.length === 1 ? files[0] : files.find((file) => file.arch === arch);
+}
 
 export interface Selection {
   os: Platform;

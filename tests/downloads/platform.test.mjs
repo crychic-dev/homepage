@@ -8,7 +8,7 @@ const safari = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.
 const android = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36';
 
 function check(info, platform, arch) {
-  assert.deepEqual(detectPlatform(info), { platform, arch }, JSON.stringify(info));
+  assert.deepEqual(detectPlatform(info, info.clientHints), { platform, arch }, JSON.stringify(info));
 }
 
 test('high-entropy architecture and bitness override frozen desktop UAs', () => {
