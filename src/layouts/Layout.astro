@@ -1,5 +1,5 @@
 ---
-import { getRelativeLocaleUrl } from 'astro:i18n';
+import { pagePath, type PageRoute } from '@/routes';
 import Header from '@/components/Header.astro';
 import { defaultLocale, locales, messages, type Locale } from '@/i18n';
 import { repository } from '@/links';
@@ -8,12 +8,15 @@ import '@/styles/global.css';
 
 interface Props {
   locale: Locale;
+  route?: PageRoute;
   notFound?: boolean;
 }
 
-const { locale, notFound = false } = Astro.props;
+const { locale, route = 'home', notFound = false } = Astro.props;
 const copy = messages[locale];
-const homeUrl = (lang: Locale) => new URL(getRelativeLocaleUrl(lang), Astro.site);
+const title = route === 'download' ? copy.downloadTitle : copy.title;
+const description = route === 'download' ? copy.downloadDescription : copy.description;
+const pageUrl = (lang: Locale) => new URL(pagePath(lang, route), Astro.site);
 ---
 
 <!doctype html>
@@ -23,28 +26,28 @@ const homeUrl = (lang: Locale) => new URL(getRelativeLocaleUrl(lang), Astro.site
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>{notFound ? copy.notFound + ' | Crychic' : copy.title}</title>
+    <title>{notFound ? copy.notFound + ' | Crychic' : title}</title>
     {notFound ? (
       <meta name="robots" content="noindex" />
     ) : (
       <>
-        <meta name="description" content={copy.description} />
+        <meta name="description" content={description} />
         <meta property="og:type" content="website" />
-        <meta property="og:title" content={copy.title} />
-        <meta property="og:description" content={copy.description} />
-        <meta property="og:url" content={homeUrl(locale)} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={pageUrl(locale)} />
         <meta property="og:image" content={new URL('/screenshots/hero-light.webp', Astro.site)} />
         <meta property="og:image:alt" content={copy.heroScreenshotAlt} />
-        <link rel="canonical" href={homeUrl(locale)} />
+        <link rel="canonical" href={pageUrl(locale)} />
         {locales.map((lang) => (
-          <link rel="alternate" hreflang={lang} href={homeUrl(lang)} />
+          <link rel="alternate" hreflang={lang} href={pageUrl(lang)} />
         ))}
-        <link rel="alternate" hreflang="x-default" href={homeUrl(defaultLocale)} />
+        <link rel="alternate" hreflang="x-default" href={pageUrl(defaultLocale)} />
       </>
     )}
   </head>
   <body>
-    <Header locale={locale} repository={repository} />
+    <Header locale={locale} route={route} repository={repository} />
     <slot />
     <footer>
       <div class="window-width">

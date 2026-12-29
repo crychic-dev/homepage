@@ -7,6 +7,8 @@ export default {
   license: '许可证',
   title: 'Crychic | Matrix 客户端',
   description: 'Crychic 是一款原生 Matrix 客户端，支持端到端加密和本地消息搜索。',
+  downloadTitle: '下载 Crychic',
+  downloadDescription: '选择更新渠道和安装方式，下载适用于 Linux、macOS、Windows、Android 或 iOS 的 Crychic。',
   heroPrefix: '一个 Matrix 客户端，',
   heroPhrases: [
     '非得自带一整套 Chromium？',

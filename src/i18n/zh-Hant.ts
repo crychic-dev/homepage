@@ -7,6 +7,8 @@ export default {
   license: '授權條款',
   title: 'Crychic | Matrix 用戶端',
   description: 'Crychic 是一款原生 Matrix 用戶端，支援端對端加密與本機訊息搜尋。',
+  downloadTitle: '下載 Crychic',
+  downloadDescription: '選擇更新頻道和安裝方式，下載適用於 Linux、macOS、Windows、Android 或 iOS 的 Crychic。',
   heroPrefix: '用 Matrix 聊天，',
   heroPhrases: [
     '需要再裝一套 Chromium？',

@@ -1,12 +1,13 @@
 ---
-import { getRelativeLocaleUrl } from 'astro:i18n';
+import { pagePath, type PageRoute } from '@/routes';
 import { locales, messages, type Locale } from '@/i18n';
 
 interface Props {
   locale: Locale;
+  route: PageRoute;
 }
 
-const { locale } = Astro.props;
+const { locale, route } = Astro.props;
 const copy = messages[locale];
 ---
 
@@ -21,7 +22,7 @@ const copy = messages[locale];
     <li>
       <a
         class="flat"
-        href={getRelativeLocaleUrl(lang)}
+        href={pagePath(lang, route)}
         lang={lang}
         hreflang={lang}
         aria-current={lang === locale ? 'true' : undefined}

@@ -7,6 +7,8 @@ export default {
   license: 'ライセンス',
   title: 'Crychic | Matrix クライアント',
   description: 'Crychic はエンドツーエンド暗号化とメッセージのローカル検索に対応したネイティブ Matrix クライアントです。',
+  downloadTitle: 'Crychic をダウンロード',
+  downloadDescription: 'Linux、macOS、Windows、Android、iOS 向けの Crychic をダウンロードできます。アップデートチャンネルとインストール方法を選んでください。',
   heroPrefix: 'Matrix でチャットするのに、',
   heroPhrases: [
     'Chromium まで要る？',

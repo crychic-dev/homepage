@@ -7,6 +7,8 @@ export default {
   license: 'License',
   title: 'Crychic | Matrix client',
   description: 'Crychic is a native Matrix client with end-to-end encryption and local message search.',
+  downloadTitle: 'Download Crychic',
+  downloadDescription: 'Download Crychic for Linux, macOS, Windows, Android or iOS. Choose a release channel and installation method.',
   heroPrefix: "Your Matrix client doesn't need to",
   heroPhrases: [
     'ship a whole browser.',
@@ -16,7 +18,7 @@ export default {
   heroSubtitle: 'Crychic is a native Matrix client written in Go.',
   heroScreenshotAlt: 'Crychic with the room list beside an open chat and the emoji picker.',
   getCrychic: 'Get Crychic',
-  downloads: 'Downloads',
+  downloads: 'Download',
   channel: 'Update channel',
   stable: 'Stable',
   beta: 'Beta',
