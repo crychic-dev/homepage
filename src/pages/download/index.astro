@@ -15,3 +15,9 @@ const { locale = defaultLocale } = Astro.props;
     <Downloads locale={locale} />
   </main>
 </Layout>
+
+<script>
+  import { setupDownloads } from '@/scripts/downloads';
+
+  setupDownloads(document.getElementById('downloads')!);
+</script>

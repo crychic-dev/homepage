@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { gzipSync } from 'node:zlib';
+import { parse } from 'parse5';
+
+const dist = new URL('../../dist/', import.meta.url);
+
+function* scripts(node) {
+  if (node.tagName === 'script') {
+    const src = node.attrs.find(({ name }) => name === 'src')?.value;
+    if (src) {
+      assert.match(src, /^\/_astro\//);
+      yield readFileSync(new URL('.' + src, dist), 'utf8');
+    } else {
+      yield node.childNodes.map(({ value }) => value).join('');
+    }
+  }
+  for (const child of node.childNodes ?? []) yield* scripts(child);
+}
+
+for (const prefix of ['', 'zh-hans/', 'zh-hant/', 'ja/']) {
+  test('/' + prefix + ' keeps downloads off the homepage and server code out of the browser', () => {
+    const pageScripts = (path) => [...scripts(parse(readFileSync(new URL(prefix + path + 'index.html', dist), 'utf8')))];
+    const home = pageScripts('');
+    assert.equal(home.length, 1);
+    assert.match(home[0], /data-typewriter/);
+    assert.doesNotMatch(home[0], /fetch\(|api\/releases/);
+
+    const download = pageScripts('download/');
+    const js = download.join('\n');
+    assert.match(js, /\/api\/releases\//);
+    assert.doesNotMatch(js, /data-typewriter|parseDocument|release\.yaml|index-v2\.json|flatpakref|scoop install|pacman-key/);
+    const bytes = download.reduce((total, script) => total + gzipSync(script).length, 0);
+    assert.ok(bytes <= 5 * 1024, bytes + ' bytes gzip');
+  });
+}
