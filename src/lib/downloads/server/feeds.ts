@@ -1,6 +1,7 @@
 import { parseDocument } from 'yaml';
 import type { AndroidDownload, Channel, DesktopDownload, IOSDownload } from '../types.ts';
-import { apkURL, isIPAURL, isReleaseURL } from './urls.ts';
+import { isReleaseURL, linuxPackageKind } from '../release-file.ts';
+import { apkURL, isIPAURL } from './urls.ts';
 
 const appID = 'moe.crychic.app';
 const maxAndroidVersionCode = 2_100_000_000;
@@ -45,13 +46,13 @@ function desktopFile(target: string, file: unknown, version: string, build: stri
   const artifact = { version, build, url, size, sha256 };
   switch (target) {
     case 'linux_x64':
-    case 'linux_arm64':
-      if ((kind === 'appimage' && url.endsWith('.AppImage')) ||
-          (kind === 'deb' && url.endsWith('.deb')) ||
-          (kind === 'pacman' && /\.pkg\.tar\.(gz|zst)$/.test(url))) {
-        return { ...artifact, platform: 'linux', arch: target === 'linux_x64' ? 'x64' : 'arm64', kind };
+    case 'linux_arm64': {
+      const expected = linuxPackageKind(url);
+      if (expected && kind === expected) {
+        return { ...artifact, platform: 'linux', arch: target === 'linux_x64' ? 'x64' : 'arm64', kind: expected };
       }
       break;
+    }
     case 'windows_x64':
     case 'windows_arm64':
       if ((kind === 'setup' || kind === 'exe') && url.endsWith('.exe')) {
