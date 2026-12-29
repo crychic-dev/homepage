@@ -1,13 +1,15 @@
 html:has(#downloads) { scrollbar-gutter: stable; }
 
+@media (width >= 1024px) {
+  html:has(#downloads) { scrollbar-gutter: stable both-edges; }
+}
+
+main:has(#downloads) { padding-block: clamp(24px, 4vh, 56px); }
+
 /* The OS links remain usable as fragment links if the module fails to load. */
 @media (scripting: enabled) {
   #downloads:not(.enhanced) [data-platform]:not(:target, :has(:target)),
   #downloads[data-pending] .notice:not([hidden]) ~ :is(article, aside) { display: none; }
-
-  body:has(#downloads:not(.enhanced), #downloads[data-pending]):not(:has(:target)) footer {
-    display: none;
-  }
 }
 
 #downloads {
@@ -225,7 +227,7 @@ html:has(#downloads) { scrollbar-gutter: stable; }
 }
 #downloads .feedback:not(:empty) {
   position: fixed;
-  inset: auto 0 20px;
+  inset: auto 0 calc(var(--footer-height) + 12px);
   inline-size: fit-content;
   max-inline-size: 90%;
   margin-inline: auto;
@@ -243,7 +245,7 @@ html:has(#downloads) { scrollbar-gutter: stable; }
     gap: clamp(24px, 4vw, 44px);
     align-items: start;
   }
-  #downloads.enhanced #linux .methods { flex-direction: column; }
+  #downloads.enhanced #linux .methods { flex-direction: column; margin-block-end: 0; }
 }
 
 @media (width < 700px) {
@@ -265,11 +267,11 @@ html:has(#downloads) { scrollbar-gutter: stable; }
 
 @media (pointer: coarse) {
   #downloads { --target: 44px; }
-  #downloads a:not(.flat), body:has(#downloads) :is(header, footer) a {
+  #downloads a:not(.flat), body:has(#downloads) header a {
     min-block-size: 44px;
     min-inline-size: 44px;
   }
-  #downloads a:not(.flat), body:has(#downloads) footer a {
+  #downloads a:not(.flat) {
     display: inline-flex;
     align-items: center;
   }

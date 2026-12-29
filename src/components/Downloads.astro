@@ -82,3 +82,9 @@ const names = {
   })}
   <span class="feedback" role="status" aria-atomic="true"></span>
 </section>
+
+<script>
+  import { setupDownloads } from '@/scripts/downloads';
+
+  setupDownloads(document.getElementById('downloads')!);
+</script>

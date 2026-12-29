@@ -53,6 +53,21 @@ function elements(page) {
 
 for (const [locale, path] of Object.entries(routes)) {
   const copy = messages[locale];
+  for (const file of ['index.html', 'download/index.html', '404.html']) {
+    test(path + file + ' has three layout rows and a shared, localized footer', () => {
+      const find = elements(path + file);
+      const [body] = find('body');
+      const rows = body.children.filter((node) => node.tagName || node.value?.trim());
+      assert.deepEqual(rows.map((node) => node.tagName), ['header', 'main', 'footer']);
+      const [header, , footer] = rows.map((row) => row.childNodes.find((node) => node.tagName));
+      for (const inner of [header, footer]) {
+        assert.ok(inner.attrs.some(({ name, value }) => name === 'class' && value === 'window-width'));
+      }
+      const links = footer.childNodes.filter((node) => node.tagName === 'a');
+      assert.deepEqual(links.map(textContent), [copy.issues, copy.license]);
+    });
+  }
+
   for (const suffix of ['', 'download/']) {
     const page = path + suffix;
     test(page + ' has localized chrome and reciprocal SEO links', () => {

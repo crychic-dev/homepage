@@ -16,3 +16,9 @@ const { locale } = Astro.props;
     {/* P3: showcase */}
   </main>
 </Layout>
+
+<style>
+  @media (width < 768px) {
+    main { padding-block-end: var(--gutter); }
+  }
+</style>

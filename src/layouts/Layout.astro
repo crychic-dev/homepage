@@ -59,7 +59,15 @@ const pageUrl = (lang: Locale) => new URL(pagePath(lang, route), Astro.site);
 </html>
 
 <style>
+  html {
+    --footer-height: var(--header-height);
+    scroll-padding-block-end: var(--footer-height);
+  }
+
   footer {
+    position: sticky;
+    inset-block-end: 0;
+    background: var(--view);
     font-size: 0.875rem;
   }
 
@@ -68,11 +76,15 @@ const pageUrl = (lang: Locale) => new URL(pagePath(lang, route), Astro.site);
     flex-wrap: wrap;
     align-items: center;
     gap: 0 24px;
-    min-block-size: var(--header-height);
+    min-block-size: var(--footer-height);
+    border-block-start: 1px solid var(--border);
   }
 
   footer a {
-    padding-block: 10px;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    min-inline-size: 44px;
     color: var(--text-secondary);
     text-decoration: none;
   }
