@@ -23,7 +23,16 @@ function* references(node) {
   for (const child of node.childNodes ?? []) yield* references(child);
 }
 
-for (const page of readdirSync(dist, { recursive: true }).filter((path) => path.endsWith('.html'))) {
+const pages = readdirSync(dist, { recursive: true }).filter((path) => path.endsWith('.html'));
+
+test('each locale builds a homepage, download page and 404', () => {
+  const expected = ['', 'zh-hans/', 'zh-hant/', 'ja/'].flatMap((prefix) => [
+    prefix + 'index.html', prefix + 'download/index.html', prefix + '404.html',
+  ]);
+  assert.deepEqual(pages.sort(), expected.sort());
+});
+
+for (const page of pages) {
   test(page + ' resolves every local href, src and srcset to a built file', () => {
     const document = parse(readFileSync(new URL(page, dist), 'utf8'));
     const base = new URL(page.replace(/index\.html$/, ''), site);
