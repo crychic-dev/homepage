@@ -1,0 +1,15 @@
+format: 1
+name: Crychic
+releases:
+  - version: "0.1.0-beta.3"
+    build: "2026.1221.222328"
+    published: "2026-12-21T22:54:30Z"
+    page: "https://github.com/crychic-dev/crychic/releases/tag/v0.1.0-beta.3"
+    channel: beta
+    notes: "[View release notes](https://github.com/crychic-dev/crychic/releases/tag/v0.1.0-beta.3)"
+    targets:
+      windows_x64:
+        - url: "https://github.com/crychic-dev/crychic/releases/download/v0.1.0-beta.3/crychic-0.1.0-beta.3-windows-x86_64-setup.exe"
+          size: 35179483
+          sha256: "11ee92b30781516daed004703f8179d95a77a5ef8e390b0a69f9f650756ebd92"
+          kind: setup

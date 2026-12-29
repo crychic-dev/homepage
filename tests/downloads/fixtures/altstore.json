@@ -1,0 +1,25 @@
+{
+  "apps": [
+    {
+      "bundleIdentifier": "moe.crychic.app",
+      "versions": [
+        {
+          "version": "2026.1229.60701",
+          "buildVersion": "31298821",
+          "minOSVersion": "15.0",
+          "date": "2026-12-29",
+          "downloadURL": "https://updates.crychic.moe/altstore/canary/crychic-canary-20261229.060701-771f902-ios-aarch64.ipa",
+          "size": 51502548
+        },
+        {
+          "version": "2026.1229.31945",
+          "buildVersion": "31288785",
+          "minOSVersion": "15.0",
+          "date": "2026-12-29",
+          "downloadURL": "https://updates.crychic.moe/altstore/canary/crychic-canary-20261229.031945-3c60480-ios-aarch64.ipa",
+          "size": 51489376
+        }
+      ]
+    }
+  ]
+}

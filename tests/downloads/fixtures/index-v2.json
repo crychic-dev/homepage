@@ -1,0 +1,47 @@
+{
+  "repo": {
+    "address": "https://updates.crychic.moe/fdroid/canary/repo"
+  },
+  "packages": {
+    "moe.crychic.app": {
+      "versions": {
+        "1705e9a7134525b200125172cc52ebde07e8f86f9d9f0639a0f82457c72eecf1": {
+          "file": {
+            "name": "/crychic-canary-20261229.031945-3c60480-android-aarch64.apk",
+            "sha256": "1705e9a7134525b200125172cc52ebde07e8f86f9d9f0639a0f82457c72eecf1",
+            "size": 47364076
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a"
+            ],
+            "versionName": "canary-20261229.031945-3c60480",
+            "versionCode": 31288785,
+            "usesSdk": {
+              "minSdkVersion": 29,
+              "targetSdkVersion": 36
+            }
+          }
+        },
+        "727325a4468112e5683b71415bf64ddfdd4da1aff175d2eb4f4ef87bdfd90def": {
+          "file": {
+            "name": "/crychic-canary-20261229.060701-771f902-android-aarch64.apk",
+            "sha256": "727325a4468112e5683b71415bf64ddfdd4da1aff175d2eb4f4ef87bdfd90def",
+            "size": 47364076
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a"
+            ],
+            "versionName": "canary-20261229.060701-771f902",
+            "versionCode": 31298821,
+            "usesSdk": {
+              "minSdkVersion": 29,
+              "targetSdkVersion": 36
+            }
+          }
+        }
+      }
+    }
+  }
+}
