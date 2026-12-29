@@ -29,6 +29,12 @@ const homeUrl = (lang: Locale) => new URL(getRelativeLocaleUrl(lang), Astro.site
     ) : (
       <>
         <meta name="description" content={copy.description} />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content={copy.title} />
+        <meta property="og:description" content={copy.description} />
+        <meta property="og:url" content={homeUrl(locale)} />
+        <meta property="og:image" content={new URL('/screenshots/hero-light.webp', Astro.site)} />
+        <meta property="og:image:alt" content={copy.heroScreenshotAlt} />
         <link rel="canonical" href={homeUrl(locale)} />
         {locales.map((lang) => (
           <link rel="alternate" hreflang={lang} href={homeUrl(lang)} />

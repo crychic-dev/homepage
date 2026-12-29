@@ -54,6 +54,17 @@ for (const [locale, path] of Object.entries(routes)) {
     assert.equal(find('h1').length, 1);
     assert.equal(find('title')[0].text, copy.title);
     assert.equal(find('meta', { name: 'description' })[0].attrs.content, copy.description);
+    const preview = {
+      'og:type': 'website',
+      'og:title': copy.title,
+      'og:description': copy.description,
+      'og:url': site + path,
+      'og:image': site + '/screenshots/hero-light.webp',
+      'og:image:alt': copy.heroScreenshotAlt,
+    };
+    for (const [property, content] of Object.entries(preview)) {
+      assert.deepEqual(find('meta', { property }).map(({ attrs }) => attrs.content), [content], property);
+    }
     assert.deepEqual(find('link', { rel: 'canonical' }).map(({ attrs }) => attrs.href), [site + path]);
     const alternates = find('link', { rel: 'alternate' });
     assert.equal(alternates.length, 5);
@@ -139,6 +150,7 @@ for (const [locale, path] of Object.entries(routes)) {
     assert.equal(find('html')[0].attrs.lang, locale);
     assert.equal(find('h1')[0].text, copy.notFound);
     assert.equal(find('meta', { name: 'robots' })[0].attrs.content, 'noindex');
+    assert.ok(!find('meta').some(({ attrs }) => attrs.property?.startsWith('og:')));
     assert.equal(find('link', { rel: 'canonical' }).length, 0);
     assert.equal(find('link', { rel: 'alternate' }).length, 0);
     assert.ok(find('a', { href: path }).some((link) => link.text === copy.backHome));
