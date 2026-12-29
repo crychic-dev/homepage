@@ -34,8 +34,11 @@ const copy = messages[locale];
 
 <style>
   ul {
-    position: fixed;
+    position: absolute;
     inset: var(--header-height) var(--page-inset) auto auto;
+    position-anchor: auto;
+    top: calc(anchor(bottom, var(--header-height)) + 4px);
+    right: anchor(right, var(--page-inset));
     margin: 0;
     padding: 6px;
     min-inline-size: 10rem;

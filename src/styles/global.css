@@ -26,7 +26,7 @@ body {
 }
 
 main {
-  padding-block: clamp(48px, 10vh, 112px);
+  padding-block: clamp(36px, min(7vw, 10vh), 112px);
 }
 
 h1 {

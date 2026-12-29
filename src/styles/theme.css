@@ -19,7 +19,6 @@
   --field: color-mix(in srgb, var(--rail), var(--sidebar) 70%);
   --hover: color-mix(in srgb, var(--text) 6.5%, transparent);
   --active: color-mix(in srgb, var(--text) 11.5%, transparent);
-  --hairline: color-mix(in srgb, var(--text) 7%, transparent);
   --border: color-mix(in srgb, var(--text) 9.5%, transparent);
   --focus: color-mix(in srgb, var(--accent) 55%, transparent);
   --selection: color-mix(in srgb, var(--accent) 34%, transparent);
@@ -30,7 +29,7 @@
   --reading-width: 904px;
   --gutter: clamp(12px, 4vw, 32px);
   --page-inset: max(var(--gutter), (100% - var(--window-width)) / 2);
-  --header-height: 48px;
+  --header-height: 64px;
   --radius: 8px;
 
   --snappy-curve: cubic-bezier(0.16, 1, 0.3, 1);
