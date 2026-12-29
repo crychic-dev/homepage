@@ -167,6 +167,24 @@ for (const [locale, path] of Object.entries(routes)) {
     assert.equal(find('template').length, 1);
   });
 
+  test(path + 'download/ links each localized action to its own version and size', () => {
+    const find = elements(path + 'download/index.html');
+    const formats = { appimage: 'AppImage', deb: '.deb', pacman: 'pacman', setup: 'EXE', dmg: 'DMG', apk: 'APK', ipa: 'IPA' };
+    for (const [kind, format] of Object.entries(formats)) {
+      const id = 'file-' + kind;
+      const [action] = find('a', { 'data-download': '', 'aria-describedby': id });
+      const label = copy.install.downloadFile.replace('{format}', format);
+      assert.equal(action.attrs['aria-label'], label);
+      assert.equal(textContent(action.children.find((node) => node.tagName === 'span')), label);
+      const [info] = find('div', { id });
+      assert.equal(info.attrs.class, 'file-info');
+      assert.ok(info.children.some((child) => child.tagName === 'small'));
+    }
+    const labels = find('summary').map(({ text }) => text);
+    for (const format of ['.deb', 'pacman']) assert.ok(labels.includes(copy.install.installFile.replace('{format}', format)));
+    assert.doesNotMatch(find('section', { id: 'downloads' })[0].text, /·/);
+  });
+
   test(path + 'download/ contains the catalog commands and sources for all three channels', () => {
     const find = elements(path + 'download/index.html');
     for (const channel of channels) {
