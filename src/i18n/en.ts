@@ -53,6 +53,8 @@ export default {
     pacman: 'Append the repository to pacman.conf once',
     slackpkg: 'Append to {file}',
     standalone: 'Install from a file',
+    gitPin: 'For Git pins or submodules, fetch the pinned revision with builtins.fetchGit and pass it as src above. Otherwise the build has no version.',
+    buildOptions: 'Or pass these options to nix-build',
     selfUpdating: 'Crychic updates itself.',
     aur: 'Build from Git with an AUR helper. This tracks development, regardless of the selected channel.',
     dnf: 'Fedora and RHEL 10 require GTK 4.14 or later. On RHEL 9, use Flatpak or AppImage.',

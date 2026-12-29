@@ -53,6 +53,8 @@ export default {
     pacman: '将软件源追加到 pacman.conf，只需一次',
     slackpkg: '追加到 {file}',
     standalone: '从文件安装',
+    gitPin: '使用普通 Git 源或子模块时，用 builtins.fetchGit 获取锁定的 revision，再按上例传入 src，否则构建没有版本号。',
+    buildOptions: '或为 nix-build 加上以下参数',
     selfUpdating: 'Crychic 会自动更新。',
     aur: '通过 AUR 助手从 Git 构建开发版，不跟随所选渠道。',
     dnf: '适用于 Fedora 和 RHEL 10，要求 GTK 4.14 或更高版本。RHEL 9 请用 Flatpak 或 AppImage。',

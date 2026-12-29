@@ -88,14 +88,31 @@ const repoSteps = 'commands' in method && 'repository' in method.commands;
     </details>
     <details>
       <summary>{copy.withoutFlake}</summary>
-      <p>{copy.fetch}</p><Command text={command('fetchGit')} label={copy.copy} />
-      <p>{copy.pin}</p><Command text={command('addPin')} label={copy.copy} />
-      <Command text={method.commands.importPin} label={copy.copy} />
+      <ol>
+        <li>
+          {copy.fetch}
+          <Command text={command('fetchGit')} label={copy.copy} />
+          <details>
+            <summary>{copy.pin}</summary>
+            <Command text={command('addPin')} label={copy.copy} />
+            <Command text={method.commands.importPin} label={copy.copy} />
+            <p>{copy.gitPin}</p>
+          </details>
+        </li>
+        <li>
+          {copy.package}
+          <Command text={method.commands.nixPackage} label={copy.copy} />
+          <p>{copy.orOverlay}</p>
+          <Command text={method.commands.nixOverlay} label={copy.copy} />
+        </li>
+      </ol>
     </details>
     <details>
       <summary>{copy.cache}</summary>
       <p>{copy.trustCache}</p>
       <Command text={method.commands.cache} label={copy.copy} />
+      <p>{copy.buildOptions}</p>
+      <Command text={method.commands.cacheOptions} label={copy.copy} />
     </details>
   </>
 )}

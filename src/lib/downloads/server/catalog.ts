@@ -24,6 +24,10 @@ const iosNotes = ['ios15', 'appleIdSigning', 'singleChannel', 'freeAccountRefres
 const redirect = 'https://redirect.crychic.moe/';
 const fingerprint = 'CD9AB1E2DB893D4822B4419FB3426B9CA7CBFCF857F0F4CC29C202C274FFA173';
 const releases = repository + '/releases';
+const nixPackage = 'crychic.packages.${system}.crychic';
+const nixOverlay = 'crychic.overlays.default';
+const cacheUrl = 'https://crychic.cachix.org';
+const cacheKey = 'crychic.cachix.org-1:4m+TnbPI+CZ0NxH4elwl8YWX/9HdtwnvxgDVUdrw0cI=';
 const latestStable = { url: releases + '/latest', channels: ['stable'] } as const;
 
 function storeSource(store: 'altstore' | 'sidestore', manualUrl: string) {
@@ -88,8 +92,10 @@ sudo pacman-key --lsign-key "$(gpg --with-colons --show-keys crychic.asc | awk -
         commands: {
           run: 'nix run ' + flake,
           flakeInput,
-          package: 'inputs.crychic.packages.${system}.crychic',
-          overlay: 'inputs.crychic.overlays.default',
+          package: 'inputs.' + nixPackage,
+          overlay: 'inputs.' + nixOverlay,
+          nixPackage,
+          nixOverlay,
           fetchGit: `crychic =
   let
     src = builtins.fetchGit {
@@ -100,14 +106,15 @@ sudo pacman-key --lsign-key "$(gpg --with-colons --show-keys crychic.asc | awk -
   import src { inherit src; };`,
           addPin: 'npins add github crychic-dev crychic --branch ' + channel,
           importPin: 'crychic = import (import ./npins).crychic { };',
-          cache: `nix.settings.extra-substituters = [ "https://crychic.cachix.org" ];
+          cache: `nix.settings.extra-substituters = [ "${cacheUrl}" ];
 nix.settings.extra-trusted-public-keys = [
-  "crychic.cachix.org-1:4m+TnbPI+CZ0NxH4elwl8YWX/9HdtwnvxgDVUdrw0cI="
+  "${cacheKey}"
 ];`,
         },
       },
       {
         id: 'gentoo', topic: 'gentoo', notes: ['localOverlay', 'glibc'],
+          cacheOptions: `--option extra-substituters ${cacheUrl} --option extra-trusted-public-keys ${cacheKey}`,
         releases: {
           ...latestStable,
           filenamePattern: 'crychic-bin-<ver>.ebuild',

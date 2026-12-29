@@ -53,6 +53,8 @@ export default {
     pacman: '將軟體庫加入 pacman.conf，只需一次',
     slackpkg: '附加到 {file}',
     standalone: '從檔案安裝',
+    gitPin: '一般 Git 釘選或含子模組的儲存庫須用 builtins.fetchGit 取得釘選的 revision，再依上例傳入 src，否則建置結果會缺少版本號。',
+    buildOptions: '或在 nix-build 加上以下參數',
     selfUpdating: 'Crychic 會自動更新。',
     aur: '使用 AUR 輔助工具從 Git 建置開發版，不受所選頻道影響。',
     dnf: '適用於 Fedora 和 RHEL 10，需要 GTK 4.14 以上版本。RHEL 9 請用 Flatpak 或 AppImage。',

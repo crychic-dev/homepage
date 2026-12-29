@@ -53,6 +53,8 @@ export default {
     pacman: 'pacman.conf にリポジトリを一度だけ追記',
     slackpkg: '{file} に追記',
     standalone: 'ファイルからインストール',
+    gitPin: 'Git ピンやサブモジュールを使う場合は、固定した revision を builtins.fetchGit で取得し、上の例のように src に渡します。省略するとバージョンが付きません。',
+    buildOptions: 'nix-build に直接渡すオプション',
     selfUpdating: 'Crychic は自動で更新されます。',
     aur: 'AUR ヘルパーで Git からビルドします。選択したチャンネルにかかわらず開発版になります。',
     dnf: 'Fedora と RHEL 10 では GTK 4.14 以降が必要です。RHEL 9 では Flatpak か AppImage を使ってください。',
