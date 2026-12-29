@@ -67,8 +67,9 @@ export function setupDownloads(section: HTMLElement) {
     userAgent, platform, maxTouchPoints, clientHints: { platform: userAgentData?.platform, ...values },
   });
   const device = detect();
-  let current = new URL(location.href);
-  let state = readSelection(current.searchParams, methods, device.platform);
+  const readLocation = () => readSelection(new URLSearchParams(location.search), methods, device.platform);
+  let state = readLocation();
+  let current: URL;
   const manualArch: Partial<Record<Platform, Arch>> = {};
   const cache = new Map<Channel, ReleasePayload>();
   let payload: Partial<ReleasePayload> | undefined;
@@ -128,6 +129,7 @@ export function setupDownloads(section: HTMLElement) {
 
   function select() {
     const { os, method, channel } = state;
+    feedback.textContent = '';
     picker.value = channel;
     if (os === 'linux') linuxMethod.value = method;
     for (const panel of panels) {
@@ -173,19 +175,22 @@ export function setupDownloads(section: HTMLElement) {
   async function copyCommand(button: HTMLElement) {
     const code = Array.from(button.parentElement!.querySelectorAll('code')).find((node) => node.getClientRects().length);
     if (!code) return;
+    let copied = true;
     try {
       await navigator.clipboard.writeText(code.textContent!);
-      feedback.textContent = copy.copied;
     } catch {
-      feedback.textContent = copy.copyFailed;
+      copied = false;
     }
+    button.after(feedback);
+    feedback.classList.toggle('copied', copied);
+    feedback.textContent = copied ? copy.copied : copy.copyFailed;
     clearTimeout(resetFeedback);
     resetFeedback = window.setTimeout(() => { feedback.textContent = ''; }, 2000);
   }
 
   window.addEventListener('popstate', () => {
     if (current.search === location.search) return;
-    state = readSelection(new URL(location.href).searchParams, methods, device.platform);
+    state = readLocation();
     void load();
   });
   section.classList.add('enhanced');
@@ -210,6 +215,7 @@ export function setupDownloads(section: HTMLElement) {
       state.method = linuxMethod.value;
       select();
     } else if (target.hasAttribute('data-arch')) {
+      feedback.textContent = '';
       manualArch[state.os] = target.value as Arch;
       render();
     }

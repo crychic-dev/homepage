@@ -88,7 +88,7 @@ main:has(#downloads) + footer { position: static; }
   border-radius: 6px;
 }
 
-#downloads.enhanced :is(h2, h3) {
+#downloads.enhanced :is(h2, h3), #downloads .feedback.copied {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -139,7 +139,7 @@ main:has(#downloads) + footer { position: static; }
   outline-offset: 2px;
 }
 #downloads .choices label:hover, #downloads .choices label:has(:checked) { color: var(--text); }
-#downloads .choices label:has(:checked) { border-block-end: 2px solid var(--accent); padding-block-start: 2px; }
+#downloads .choices label:has(:checked) { box-shadow: inset 0 -2px var(--accent); }
 #downloads .choices .path {
   flex: 1 0 100%;
   min-inline-size: 0;
@@ -147,6 +147,49 @@ main:has(#downloads) + footer { position: static; }
   padding-block-start: 16px;
 }
 #downloads .choices label:has(input:not(:checked)) + .path { display: none; }
+
+@media (forced-colors: active) {
+  #downloads nav [aria-current], #downloads .choices label:has(:checked) { text-decoration: underline; }
+}
+
+@supports (anchor-scope: --selected) {
+  #downloads :is(nav, .choices) {
+    position: relative;
+    isolation: isolate;
+    anchor-scope: --selected;
+  }
+  #downloads nav [aria-current], #downloads .choices label:has(:checked) {
+    anchor-name: --selected;
+    box-shadow: none;
+    background: transparent;
+  }
+  #downloads.enhanced nav::after, #downloads .choices::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    position-anchor: --selected;
+    left: anchor(left);
+    top: anchor(top);
+    width: anchor-size(width);
+    height: anchor-size(height);
+    border-radius: var(--radius);
+    background: var(--active);
+    transition-property: left, top, width;
+    transition-duration: var(--motion-normal);
+    transition-timing-function: var(--snappy-curve);
+  }
+  #downloads .choices::after {
+    top: calc(anchor(bottom) - 2px);
+    height: 2px;
+    background: var(--accent);
+  }
+}
+
+#downloads.enhanced article, #downloads .choices .path, #downloads .maintenance section {
+  transition: opacity var(--motion-quick) var(--snappy-curve);
+  @starting-style { opacity: 0.4; }
+}
+
 #downloads .suggested-action { padding-inline: 14px; text-align: center; }
 
 #downloads .live { container-type: inline-size; }
@@ -276,6 +319,7 @@ main:has(#downloads) + footer { position: static; }
   font-weight: 600;
 }
 #downloads .command {
+  position: relative;
   display: flex;
   align-items: flex-start;
   padding: 4px;
@@ -300,13 +344,19 @@ main:has(#downloads) + footer { position: static; }
   border-radius: 7px;
   color: var(--text-secondary);
 }
-#downloads .feedback:not(:empty) {
-  position: fixed;
-  inset: auto 0 calc(var(--footer-height) + 12px);
-  inline-size: fit-content;
-  max-inline-size: 90%;
-  margin-inline: auto;
-  padding: 8px 18px;
+#downloads .copy:has(+ .copied:not(:empty)) svg { display: none; }
+#downloads .copy:has(+ .copied:not(:empty))::after {
+  content: '✓' / '';
+  color: var(--link);
+  font-size: 1.125rem;
+  transition: opacity var(--motion-micro) var(--snappy-curve);
+  @starting-style { opacity: 0; }
+}
+#downloads .feedback:not(.copied, :empty) {
+  position: absolute;
+  inset: auto 0 calc(100% + 4px) auto;
+  padding: 6px 12px;
+  font-size: 0.875rem;
   border-radius: var(--radius);
   color: var(--view);
   background: var(--text);
