@@ -10,9 +10,9 @@ interface Props {
 }
 
 const { locale, kind } = Astro.props;
-const copy = messages[locale];
-const guide = copy.install;
+const guide = messages[locale].install;
 const formats = { appimage: 'AppImage', deb: '.deb', pacman: 'pacman', setup: 'EXE', dmg: 'DMG', apk: 'APK', ipa: 'IPA' };
+const action = guide.downloadFile.replace('{format}', formats[kind]);
 const linux = kind === 'appimage' || kind === 'deb' || kind === 'pacman';
 ---
 
@@ -23,15 +23,23 @@ const linux = kind === 'appimage' || kind === 'deb' || kind === 'pacman';
   </div>
   <div class="live" hidden>
     <div class="file-row">
-      {(linux || kind === 'setup') && (
-        <select data-arch aria-label={guide.arch}>
-          <option value="" disabled>{guide.choose}</option>
-          <option value="x64">x64</option>
-          <option value="arm64">ARM64</option>
-        </select>
-      )}
-      <a class="flat suggested-action" data-download>{copy.downloads} · {formats[kind]}</a>
-      <small data-metadata></small>
+      <div class="file-info" id={'file-' + kind}>
+        <div class="version"><strong></strong><samp></samp></div>
+        <small></small>
+      </div>
+      <div class="file-actions">
+        {(linux || kind === 'setup') && (
+          <select data-arch aria-label={guide.arch}>
+            <option value="" disabled>{guide.choose}</option>
+            <option value="x64">x64</option>
+            <option value="arm64">ARM64</option>
+          </select>
+        )}
+        <a class="flat suggested-action" data-download aria-label={action} aria-describedby={'file-' + kind}>
+          <span>{action}</span>
+          {linux && <span class="compact">{messages[locale].downloads}</span>}
+        </a>
+      </div>
     </div>
     {linux && <div class="run" hidden><h4>{guide.fromFolder}</h4><Command label={guide.copy} /></div>}
   </div>

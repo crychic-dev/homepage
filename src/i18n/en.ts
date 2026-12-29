@@ -27,6 +27,8 @@ export default {
   install: {
     system: 'Operating system',
     method: 'Installation method',
+    downloadFile: 'Download {format}',
+    installFile: 'Install the {format} package',
     arch: 'Architecture',
     choose: 'Select architecture',
     copy: 'Copy',
@@ -81,7 +83,7 @@ export default {
     cask: 'Use an existing Homebrew installation instead',
     setup: 'Run the downloaded EXE and follow the setup instructions.',
     scoop: 'Install with Scoop in PowerShell',
-    android: 'Android 10 or later · ARM64',
+    android: 'Android 10 or later (ARM64)',
     ios: 'iOS or iPadOS 15 or later',
     fdroid: 'Add to F-Droid',
     altstore: 'Add to AltStore',

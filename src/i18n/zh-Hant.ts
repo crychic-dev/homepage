@@ -27,6 +27,8 @@ export default {
   install: {
     system: '作業系統',
     method: '安裝方式',
+    downloadFile: '下載 {format}',
+    installFile: '安裝 {format} 套件',
     arch: '處理器架構',
     choose: '選擇架構',
     copy: '複製',
@@ -81,7 +83,7 @@ export default {
     cask: '改用已安裝的 Homebrew',
     setup: '執行下載的 EXE 檔案，依照提示完成安裝。',
     scoop: '在 PowerShell 中用 Scoop 安裝',
-    android: 'Android 10 以上版本 · ARM64',
+    android: 'Android 10 以上版本（ARM64）',
     ios: 'iOS 或 iPadOS 15 以上版本',
     fdroid: '加入 F-Droid',
     altstore: '加入 AltStore',
@@ -98,7 +100,7 @@ export default {
   },
   downloadMessages: {
     loading: '正在取得下載連結…',
-    unavailable: '{platform} · {channel} 尚未推出。',
+    unavailable: '{platform} 的{channel}尚未推出。',
     viewStable: '查看穩定版',
     viewCanary: '查看 Canary',
     failed: '無法取得下載連結。',

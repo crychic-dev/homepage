@@ -1,4 +1,5 @@
 import { fetchReleases } from '@/lib/downloads/resolve';
+import { formatVersion } from '@/lib/downloads/version';
 import { detectPlatform } from '@/lib/downloads/platform';
 import { linuxInstallCommand } from '@/lib/downloads/release-file';
 import { readSelection, selectionUrl } from '@/lib/downloads/selection';
@@ -10,8 +11,8 @@ interface UserAgentData {
   getHighEntropyValues?(keys: string[]): Promise<{ architecture?: string; bitness?: string; wow64?: boolean }>;
 }
 
-const formatArch = (arch: Arch) => arch === 'arm64' ? 'ARM64' : 'x64';
-const size = new Intl.NumberFormat(document.documentElement.lang, {
+const locale = document.documentElement.lang;
+const size = new Intl.NumberFormat(locale, {
   style: 'unit', unit: 'megabyte', maximumFractionDigits: 1,
 });
 
@@ -19,14 +20,12 @@ function showArtifact(container: HTMLElement, files: Download[], arch: Arch | nu
   const live = container.querySelector<HTMLElement>('.live')!;
   const link = live.querySelector<HTMLAnchorElement>('[data-download]')!;
   const run = live.querySelector<HTMLElement>('.run');
-  const meta = live.querySelector('small')!;
   const picker = live.querySelector('select');
   const candidates = files.filter((file) => file.kind === container.dataset.artifact);
   live.hidden = candidates.length === 0;
   if (run) run.hidden = true;
   link.hidden = true;
   link.removeAttribute('href');
-  meta.textContent = '';
   if (live.hidden) return false;
 
   if (picker) {
@@ -40,9 +39,10 @@ function showArtifact(container: HTMLElement, files: Download[], arch: Arch | nu
     run.hidden = false;
   }
   link.href = file.url;
-  const description = [file.version, formatArch(file.arch), size.format(file.size / 1_000_000)].join(' · ');
-  meta.textContent = description;
-  link.setAttribute('aria-label', link.textContent + ' · ' + description);
+  const [title, detail] = formatVersion(file.version, locale);
+  live.querySelector('strong')!.textContent = title;
+  live.querySelector('samp')!.textContent = detail;
+  live.querySelector('small')!.textContent = size.format(file.size / 1_000_000);
   link.hidden = false;
   return true;
 }

@@ -62,7 +62,7 @@ const repoSteps = 'commands' in method && 'repository' in method.commands;
 {method.id === 'rpm-zypper' && <p>{copy.tumbleweed}</p>}
 {standalone && (
   <details>
-    <summary>{copy.standalone} · {method.id === 'debian' ? '.deb' : 'pacman'}</summary>
+    <summary>{copy.installFile.replace('{format}', method.id === 'debian' ? '.deb' : 'pacman')}</summary>
     <Artifact locale={locale} kind={method.artifact} />
   </details>
 )}

@@ -27,6 +27,8 @@ export default {
   install: {
     system: 'OS',
     method: 'インストール方法',
+    downloadFile: '{format} をダウンロード',
+    installFile: '{format} パッケージをインストール',
     arch: 'CPU アーキテクチャ',
     choose: 'CPU を選択',
     copy: 'コピー',
@@ -81,7 +83,7 @@ export default {
     cask: 'インストール済みの Homebrew を使う場合',
     setup: 'ダウンロードした EXE ファイルを実行し、画面の指示に従ってください。',
     scoop: 'PowerShell で Scoop を使ってインストール',
-    android: 'Android 10 以降 · ARM64',
+    android: 'Android 10 以降（ARM64）',
     ios: 'iOS または iPadOS 15 以降',
     fdroid: 'F-Droid に追加',
     altstore: 'AltStore に追加',
