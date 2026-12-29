@@ -38,7 +38,7 @@ export function playTypewriter(container: HTMLElement) {
 
   function finish() {
     clearTimeout(timer);
-    reduced.removeEventListener('change', finish);
+    reduced.onchange = null;
     show(last, phrases[last].length);
     rows[last].removeAttribute('data-remaining');
   }
@@ -51,6 +51,6 @@ export function playTypewriter(container: HTMLElement) {
     timer = window.setTimeout(tick, delay);
   }
 
-  reduced.addEventListener('change', finish);
+  reduced.onchange = finish;
   tick();
 }
