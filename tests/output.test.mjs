@@ -12,9 +12,19 @@ test('Pages receives static headers and no legacy redirects', () => {
   assert.equal(readFileSync(new URL('_headers', dist), 'utf8'), headers);
 });
 
+test('static icons are copied unchanged', () => {
+  for (const name of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png']) {
+    assert.deepEqual(readFileSync(new URL(name, dist)), readFileSync(new URL('../public/' + name, import.meta.url)), name);
+  }
+});
+
+function attributes(node) {
+  return Object.fromEntries(node.attrs.map(({ name, value }) => [name, value]));
+}
+
 function* references(node) {
   if (node.attrs) {
-    const attrs = Object.fromEntries(node.attrs.map(({ name, value }) => [name, value]));
+    const attrs = attributes(node);
     if ('href' in attrs) yield attrs.href;
     if ('src' in attrs) yield attrs.src;
     if (attrs.property === 'og:image') yield attrs.content;
@@ -33,11 +43,24 @@ test('each locale builds a homepage, download page and 404', () => {
 });
 
 for (const page of pages) {
+  const document = parse(readFileSync(new URL(page, dist), 'utf8'));
+
+  test(page + ' links the fallback, SVG and touch icons', () => {
+    const html = document.childNodes.find((node) => node.tagName === 'html');
+    const head = html.childNodes.find((node) => node.tagName === 'head');
+    const icons = head.childNodes.filter((node) => node.tagName === 'link')
+      .map(attributes)
+      .filter(({ rel }) => rel === 'icon' || rel === 'apple-touch-icon');
+    assert.deepEqual(icons, [
+      { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
+      { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
+    ]);
+  });
+
   test(page + ' resolves every local href, src and srcset to a built file', () => {
-    const document = parse(readFileSync(new URL(page, dist), 'utf8'));
     const base = new URL(page.replace(/index\.html$/, ''), site);
     const links = new Set(references(document));
-    assert.ok(links.has('/favicon.svg'));
     assert.ok(links.has('/crychic.svg'));
     for (const reference of links) {
       const url = new URL(reference, base);
