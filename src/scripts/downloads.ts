@@ -80,13 +80,16 @@ export function setupDownloads(section: HTMLElement) {
   qr.open = desktop.matches;
   desktop.onchange = () => { qr.open = desktop.matches; };
   function updateQR() {
-    qr.hidden = state.channel !== 'canary' || payload?.android?.status !== 'available';
-    if (qr.hidden || !qr.open || state.method !== 'fdroid') return;
-    const template = qr.querySelector('template')!;
-    if (template.content.firstChild) {
-      template.content.querySelector('img')!.onerror = () => { qr.hidden = true; };
-      qr.append(template.content);
-    }
+    const template = qr.querySelector<HTMLTemplateElement>('[data-qr=' + state.channel + ']');
+    qr.hidden = !template || payload?.android?.status !== 'available';
+    if (qr.hidden || !qr.open || state.method !== 'fdroid' || !template?.content.firstChild) return;
+    const image = template.content.querySelector('img')!;
+    image.onerror = () => {
+      template.remove();
+      image.remove();
+      updateQR();
+    };
+    qr.append(template.content);
   }
   qr.ontoggle = updateQR;
 

@@ -162,9 +162,9 @@ const repoSteps = 'commands' in method && 'repository' in method.commands;
       {method.id === 'fdroid' && (
         <details class="qr">
           <summary>{copy.showQR}</summary>
-          {variants.map((item, index) => item.id === 'fdroid' && channels[index] === 'canary' && (
-            <template data-qr="canary">
-              <img src={item.source.qrUrl} width="490" height="490" loading="lazy" alt={copy.scanQR} />
+          {variants.map((item, index) => item.id === 'fdroid' && (
+            <template data-qr={channels[index]}>
+              <img data-channel={channels[index]} src={item.source.qrUrl} width="490" height="490" loading="lazy" alt={copy.scanQR} />
             </template>
           ))}
         </details>

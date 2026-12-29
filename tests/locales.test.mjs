@@ -264,7 +264,7 @@ for (const [locale, path] of Object.entries(routes)) {
     }
     assert.equal(find('div', { class: 'command' }).length, find('button', { 'aria-label': copy.install.copy }).length);
     assert.ok(!find('a').some(({ attrs }) => attrs.href?.includes('/docs/install/')));
-    assert.equal(find('template').length, 1);
+    assert.equal(find('template').length, channels.length);
   });
 
   test(path + 'download/ links each localized action to its own version and size', () => {
@@ -296,11 +296,11 @@ for (const [locale, path] of Object.entries(routes)) {
           assert.equal(find('a', { href: method.source.openUrl, 'data-channel': channel }).length, 1);
           assert.ok(values.has(method.source.manualUrl));
           if (method.source.fingerprint) assert.ok(values.has(method.source.fingerprint));
-          if (method.source.qrUrl && channel === 'canary') {
+          if (method.source.qrUrl) {
             const [template] = find('template', { 'data-qr': channel });
             const image = template.content.childNodes.find((node) => node.tagName === 'img');
             assert.deepEqual(Object.fromEntries(image.attrs.map(({ name, value }) => [name, value])), {
-              src: method.source.qrUrl, width: '490', height: '490', loading: 'lazy', alt: copy.install.scanQR,
+              'data-channel': channel, src: method.source.qrUrl, width: '490', height: '490', loading: 'lazy', alt: copy.install.scanQR,
             });
             assert.equal(find('img', { src: method.source.qrUrl }).length, 0, 'QR must be inert until published');
           }
