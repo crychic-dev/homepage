@@ -1,7 +1,7 @@
 import { repository } from '../../../links.ts';
 import { fdroidRepo, updates } from '../release-file.ts';
 import type { Channel, Download, Platform } from '../types.ts';
-import { feedUrls } from './urls.ts';
+import { feedUrls } from '../urls.ts';
 
 type Topic = 'flatpak' | 'linux' | 'debian' | 'arch' | 'rpm' | 'nixos' | 'gentoo' | 'void' | 'slackware'
   | 'macos' | 'windows' | 'android' | 'ios';

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parse, stringify } from 'yaml';
-import { parseDesktop } from '../../src/lib/downloads/server/feeds.ts';
+import { parseDesktop } from '../../src/lib/downloads/feeds.ts';
 import { fixture } from './fixtures.mjs';
 
 const stable = fixture('release.yaml');
@@ -9,11 +8,16 @@ const canary = fixture('canary.yaml');
 const github = 'https://github.com/crychic-dev/crychic/releases/download/';
 const updates = 'https://updates.crychic.moe/';
 
+const [header, original] = stable.split(/(?=  - version:)/);
+const file = original.match(/        - url: .+\n(?:          .+\n){3}/)[0];
+
 function withFile(changes) {
-  const feed = parse(stable);
-  const release = feed.releases[0];
-  release.targets = { linux_x64: [{ ...release.targets.linux_x64[0], ...changes }] };
-  return stringify(feed);
+  let block = file;
+  for (const [key, value] of Object.entries(changes)) {
+    block = block.replace(new RegExp('^(.+?' + key + ': ).+\\n', 'm'), (_, prefix) =>
+      value === undefined ? '' : prefix + JSON.stringify(value) + '\n');
+  }
+  return header + original.slice(0, original.indexOf(file)) + block;
 }
 
 test('desktop target, kind, version, build, size and hash survive normalization', () => {
@@ -36,39 +40,31 @@ test('desktop target, kind, version, build, size and hash survive normalization'
 
 test('promotions retain the original GitHub package even on a different channel', () => {
   for (const channel of ['beta', 'canary']) {
-    const feed = parse(stable);
-    feed.releases[0].channel = channel;
-    assert.deepEqual(parseDesktop(channel, stringify(feed)), parseDesktop('stable', stable));
+    const promoted = stable.replace('    targets:', '    channel: ' + channel + '\n    targets:');
+    assert.deepEqual(parseDesktop(channel, promoted), parseDesktop('stable', stable));
   }
 });
 
 test('select the newest build per target and kind independent of feed order or version label', () => {
-  const feed = parse(stable);
-  const original = feed.releases[0];
-  const deb = original.targets.linux_x64[1];
   const newer = updates + 'pkg/v0.1.0/custom-x64.deb';
-  feed.releases.push({
-    version: '0.1.0', build: '2026.1227.100000',
-    targets: { linux_x64: [{ ...deb, url: newer }] },
-  }, {
-    version: '0.2.0', build: '2026.929.230000',
-    targets: { linux_x64: [{ ...deb, url: github + 'v0.2.0/older.deb' }] },
-  });
-  for (const order of [feed.releases, [...feed.releases].reverse()]) {
-    const downloads = parseDesktop('stable', stringify({ ...feed, releases: order }));
+  const next = withFile({ url: newer, kind: 'deb' }).slice(header.length)
+    .replace('0.1.1', '0.1.0').replace('2026.1227.92220', '2026.1227.100000');
+  const older = withFile({ url: github + 'v0.2.0/older.deb', kind: 'deb' }).slice(header.length)
+    .replace('0.1.1', '0.2.0').replace('2026.1227.92220', '2026.929.230000');
+  for (const order of [[original, next, older], [older, next, original]]) {
+    const downloads = parseDesktop('stable', header + order.join(''));
     assert.equal(downloads.length, 5);
     assert.equal(downloads.find((file) => file.kind === 'deb').url, newer);
-    assert.ok(downloads.filter((file) => file.kind !== 'deb').every((file) => file.build === original.build));
+    assert.ok(downloads.filter((file) => file.kind !== 'deb').every((file) => file.build === '2026.1227.92220'));
   }
 });
 
 test('normalize Windows exe, skip unknown targets, mismatched kinds and invalid files', () => {
-  const feed = parse(stable);
-  const targets = feed.releases[0].targets;
-  targets.windows_arm64[0].kind = 'exe';
-  targets.macos_x64 = structuredClone(targets.macos_arm64);
-  targets.linux_x64 = [null, { ...targets.windows_arm64[0] }, { ...targets.linux_x64[1], kind: 'rpm' }];
-  assert.deepEqual(parseDesktop('stable', stringify(feed)).map((file) => file.kind), ['dmg', 'setup']);
+  const mac = stable.slice(stable.indexOf('      macos_arm64:'), stable.indexOf('      windows_arm64:'));
+  const feed = stable.replace('kind: setup', 'kind: exe')
+    .replace('kind: deb', 'kind: rpm').replace('kind: pacman', 'kind: setup')
+    .replace(file, '        - url: null\n') + mac.replace('macos_arm64', 'macos_x64');
+  assert.deepEqual(parseDesktop('stable', feed).map((file) => file.kind), ['dmg', 'setup']);
   for (const invalid of [
     { size: 0 }, { size: -2 }, { size: '1' }, { size: 1.5 }, { sha256: 'a' }, { sha256: undefined },
     { kind: 'zip' }, { kind: 'deb' }, { kind: 'toString' }, { kind: undefined }, { url: null },
@@ -100,4 +96,20 @@ test('reject untrusted or ambiguous raw paths before URL normalization', () => {
     github + 'v/..%252fclient.AppImage', github + 'v/..\\client.AppImage', github + 'v//client.AppImage',
     github + 'v/client?as=.AppImage', github + 'v/file#x.AppImage', github + 'v/evil\n.AppImage',
   ]) assert.deepEqual(parseDesktop('stable', withFile({ url })), [], url);
+});
+
+test('format 1 accepts plain, single and double quoted values and signed manifests', () => {
+  const quoted = stable.replace('name: Crychic', "name: 'Crychic'")
+    .replace('"0.1.1"', '0.1.1').replace('"2026.1227.92220"', '2026.1227.92220')
+    .replace(/url: "(.+?)"/g, 'url: $1') + "signatures:\n  - algorithm: test\n    key: 'a''b'\n    signature: Abc+/=\n";
+  assert.deepEqual(parseDesktop('stable', quoted.replaceAll('\n', '\r\n')), parseDesktop('stable', stable));
+});
+
+test('reject aliases, tags, duplicate keys, malformed scalars and invalid indentation anywhere', () => {
+  for (const suffix of [
+    'extra: &ref value', 'extra: *ref', 'extra: !!str value', 'extra: !tag value',
+    'extra: [a, b]', 'extra: {x: 1}', 'extra: |', 'extra: "unfinished', "extra: 'unfinished",
+    'extra: "ok" junk', 'extra: key: value', 'extra:', 'extra: x\nextra: y', '---',
+    '  targets:', '   build: 42', '\t- url: x', '          kind: setup', '  - version: &v 1.2.3',
+  ]) assert.deepEqual(parseDesktop('stable', stable + suffix + '\n'), [], suffix);
 });

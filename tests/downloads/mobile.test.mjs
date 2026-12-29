@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseAndroid, parseIOS } from '../../src/lib/downloads/server/feeds.ts';
+import { parseAndroid, parseIOS } from '../../src/lib/downloads/feeds.ts';
 import { fixture } from './fixtures.mjs';
 
 const appID = 'moe.crychic.app';

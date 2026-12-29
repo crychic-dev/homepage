@@ -1,5 +1,5 @@
-import { fdroidRepo, updates } from '../release-file.ts';
-import { channels, type Channel } from '../types.ts';
+import { fdroidRepo, updates } from './release-file.ts';
+import { channels, type Channel } from './types.ts';
 
 export function feedUrls(channel: Channel) {
   if (!channels.includes(channel)) throw new RangeError('Unknown release channel');

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { linuxInstallCommand } from '../../src/lib/downloads/release-file.ts';
 import { installCatalog } from '../../src/lib/downloads/server/catalog.ts';
-import { parseDesktop } from '../../src/lib/downloads/server/feeds.ts';
+import { parseDesktop } from '../../src/lib/downloads/feeds.ts';
 import { channels, platforms } from '../../src/lib/downloads/types.ts';
 import { fixture } from './fixtures.mjs';
 

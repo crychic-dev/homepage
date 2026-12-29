@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { resolveReleases } from '../../src/lib/downloads/server/resolve.ts';
-import { feedUrls } from '../../src/lib/downloads/server/urls.ts';
+import { fetchReleases, resolveReleases } from '../../src/lib/downloads/resolve.ts';
+import { feedUrls } from '../../src/lib/downloads/urls.ts';
 import { fixture } from './fixtures.mjs';
 
 const canary = {
@@ -63,4 +63,62 @@ test('YAML aliases cannot expand into the desktop feed', () => {
   const payload = resolveReleases('canary', { ...canary, desktop: { status: 200, body } });
   assert.deepEqual(payload.desktop, { status: 'error' });
   assert.equal(payload.android.status, 'available');
+});
+
+test('a desktop 404 leaves both mobile sources available', () => {
+  const result = resolveReleases('canary', { ...canary, desktop: { status: 404 } });
+  assert.deepEqual(result.desktop, { status: 'unavailable' });
+  assert.equal(result.android.status, 'available');
+  assert.equal(result.ios.status, 'available');
+});
+
+test('direct requests run together, forbid redirects and distinguish HTTP errors from unpublished feeds', async (t) => {
+  const urls = feedUrls('canary');
+  const requests = new Map();
+  t.mock.method(globalThis, 'fetch', (url, init) => {
+    const { promise, resolve, reject } = Promise.withResolvers();
+    requests.set(url, { resolve, reject, init });
+    return promise;
+  });
+  const { promise: first, resolve: firstSource } = Promise.withResolvers();
+  const pending = fetchReleases('canary', new AbortController().signal, firstSource);
+  assert.deepEqual([...requests.keys()].sort(), Object.values(urls).sort());
+  for (const { init } of requests.values()) assert.equal(init.redirect, 'error');
+  requests.get(urls.desktop).resolve(new Response('', { status: 404 }));
+  assert.deepEqual(await first, { desktop: { status: 'unavailable' } });
+  requests.get(urls.android).reject(new TypeError('Failed to fetch'));
+  requests.get(urls.ios).resolve(new Response(canary.ios.body));
+  const result = await pending;
+  assert.deepEqual(result.desktop, { status: 'unavailable' });
+  assert.deepEqual(result.android, { status: 'error' });
+  assert.equal(result.ios.status, 'available');
+});
+
+test('timeouts are source-local and switching channel cancels every remaining request', { timeout: 2000 }, async (t) => {
+  const deadlines = [];
+  t.mock.method(AbortSignal, 'timeout', (ms) => {
+    assert.ok(ms > 0 && ms <= 8000);
+    const deadline = new AbortController();
+    deadlines.push(deadline);
+    return deadline.signal;
+  });
+  t.mock.method(globalThis, 'fetch', (url, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason));
+    if (url.endsWith('.yaml')) resolve(new Response(canary.desktop.body));
+    if (url.endsWith('canary.json')) resolve(new Response(canary.ios.body));
+  }));
+  const pending = fetchReleases('canary', new AbortController().signal);
+  assert.equal(deadlines.length, 3);
+  deadlines[1].abort();
+  const partial = await pending;
+  assert.equal(partial.desktop.status, 'available');
+  assert.equal(partial.android.status, 'error');
+  assert.equal(partial.ios.status, 'available');
+
+  const controller = new AbortController();
+  const switched = fetchReleases('stable', controller.signal);
+  controller.abort();
+  const result = await switched;
+  assert.equal(result.android.status, 'error');
+  assert.equal(result.ios.status, 'error');
 });

@@ -1,6 +1,6 @@
-import { parseDocument } from 'yaml';
-import type { AndroidDownload, Channel, DesktopDownload, IOSDownload } from '../types.ts';
-import { apkURL, isIPAURL, isReleaseURL, linuxPackageKind } from '../release-file.ts';
+import { parseManifest } from './manifest.ts';
+import type { AndroidDownload, Channel, DesktopDownload, IOSDownload } from './types.ts';
+import { apkURL, isIPAURL, isReleaseURL, linuxPackageKind } from './release-file.ts';
 
 const appID = 'moe.crychic.app';
 const maxAndroidVersionCode = 2_100_000_000;
@@ -67,14 +67,8 @@ function desktopFile(target: string, file: unknown, version: string, build: stri
 }
 
 export function parseDesktop(channel: Channel, body: string): DesktopDownload[] {
-  const document = parseDocument(body, { stringKeys: true, resolveKnownTags: false });
-  if (document.errors.length || document.warnings.length) return [];
-  const feed: unknown = document.toJS({ maxAliasCount: 0 });
-  if (!record(feed) || feed.format !== 1 || feed.name !== 'Crychic' || !Array.isArray(feed.releases)) return [];
-
   const latest = new Map<string, DesktopDownload>();
-  for (const release of feed.releases) {
-    if (!record(release)) continue;
+  for (const release of parseManifest(body) ?? []) {
     const { build, version, targets, channel: destination = 'stable' } = release;
     // Promotions change the destination channel, not the version or package URLs.
     if (destination !== channel) continue;
