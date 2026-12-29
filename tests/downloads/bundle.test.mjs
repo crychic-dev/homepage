@@ -25,12 +25,14 @@ for (const prefix of ['', 'zh-hans/', 'zh-hant/', 'ja/']) {
     const home = pageScripts('');
     assert.equal(home.length, 1);
     assert.match(home[0], /data-typewriter/);
+    assert.ok(gzipSync(home[0]).length <= 587);
     assert.doesNotMatch(home[0], /fetch\(|api\/releases/);
 
     const download = pageScripts('download/');
     const js = download.join('\n');
-    assert.match(js, /\/api\/releases\//);
-    assert.doesNotMatch(js, /data-typewriter|parseDocument|release\.yaml|index-v2\.json|flatpakref|scoop install|pacman-key/);
+    assert.match(js, /updates\.crychic\.moe/);
+    assert.match(js, /index-v2\.json/);
+    assert.doesNotMatch(js, /\/api\/|data-typewriter|parseDocument|YAMLParseError|flatpakref|scoop install|pacman-key/);
     const bytes = download.reduce((total, script) => total + gzipSync(script).length, 0);
     assert.ok(bytes <= 5 * 1024, bytes + ' bytes gzip');
   });

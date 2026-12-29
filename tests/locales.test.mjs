@@ -41,7 +41,7 @@ function elements(page) {
   function visit(node) {
     if (node.tagName) {
       const attrs = Object.fromEntries(node.attrs.map(({ name, value }) => [name, value]));
-      tags.push({ tag: node.tagName, attrs, text: textContent(node) });
+      tags.push({ tag: node.tagName, attrs, text: textContent(node), content: node.content, children: node.childNodes });
     }
     node.childNodes?.forEach(visit);
   }
@@ -153,12 +153,18 @@ for (const [locale, path] of Object.entries(routes)) {
         const label = find('a', { 'data-method': id, href: '#' + id })[0].text;
         assert.equal(label, find('h3', { id: article.attrs['aria-labelledby'] })[0].text);
         if (os === 'linux') assert.equal(find('option', { value: id })[0].text, label);
-        if (artifact) assert.equal(find('div', { 'data-artifact': artifact }).length, 1);
+        if (artifact) {
+          const [container] = find('div', { 'data-artifact': artifact });
+          const fallback = container.children.find((node) => node.tagName === 'div');
+          const link = fallback.childNodes.find((node) => node.tagName === 'a');
+          assert.equal(link.attrs.find(({ name }) => name === 'href').value, 'https://github.com/crychic-dev/crychic/releases');
+          assert.equal(textContent(link), copy.install.releases);
+        }
       }
     }
     assert.equal(find('div', { class: 'command' }).length, find('button', { 'aria-label': copy.install.copy }).length);
     assert.ok(!find('a').some(({ attrs }) => attrs.href?.includes('/docs/install/')));
-    assert.equal(find('summary').filter(({ text }) => text === copy.install.verify).length, 6);
+    assert.equal(find('template').length, 1);
   });
 
   test(path + 'download/ contains the catalog commands and sources for all three channels', () => {
@@ -172,6 +178,14 @@ for (const [locale, path] of Object.entries(routes)) {
           assert.equal(find('a', { href: method.source.openUrl, 'data-channel': channel }).length, 1);
           assert.ok(values.has(method.source.manualUrl));
           if (method.source.fingerprint) assert.ok(values.has(method.source.fingerprint));
+          if (method.source.qrUrl && channel === 'canary') {
+            const [template] = find('template', { 'data-qr': channel });
+            const image = template.content.childNodes.find((node) => node.tagName === 'img');
+            assert.deepEqual(Object.fromEntries(image.attrs.map(({ name, value }) => [name, value])), {
+              src: method.source.qrUrl, width: '490', height: '490', loading: 'lazy', alt: copy.install.scanQR,
+            });
+            assert.equal(find('img', { src: method.source.qrUrl }).length, 0, 'QR must be inert until published');
+          }
         }
         if (method.releases) {
           assert.ok(values.has(method.releases.commandTemplate));
