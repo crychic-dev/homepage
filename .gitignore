@@ -148,6 +148,10 @@ vite.config.ts.timestamp-*
 # Astro generated types
 .astro/
 
+# Cloudflare local output & state
+.cloudflare/
+.wrangler/
+
 # Turbo Repo (https://turborepo.dev/)
 .turbo
 
