@@ -1,0 +1,86 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-block-size: 100dvh;
+  margin: 0;
+  background: var(--view);
+  color: var(--text);
+  font: 1rem/1.5 var(--font-ui);
+}
+
+.window-width {
+  margin-inline: var(--page-inset);
+}
+
+.reading-width {
+  inline-size: min(var(--reading-width), 100% - 2 * var(--gutter));
+  margin-inline: auto;
+}
+
+main {
+  padding-block: clamp(48px, 10vh, 112px);
+}
+
+h1 {
+  margin: 0 0 12px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+p, code {
+  color: var(--text-secondary);
+}
+
+code {
+  font-family: var(--font-mono);
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.18em;
+}
+
+button {
+  cursor: pointer;
+  font: inherit;
+}
+
+.flat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  min-block-size: 36px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--motion-micro) var(--snappy-curve);
+}
+
+.flat:hover {
+  background: var(--hover);
+}
+
+.flat:active, .flat[aria-current], .flat:has(+ :popover-open) {
+  background: var(--active);
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--selection);
+}
+
+@media (pointer: coarse) {
+  .flat { min-block-size: 44px; }
+}

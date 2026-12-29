@@ -1,0 +1,71 @@
+:root {
+  color-scheme: light dark;
+
+  /* Catppuccin Latte and Mocha, mapped by internal/theme/roles.go. */
+  --rail: #dce0e8;
+  --sidebar: #e6e9ef;
+  --view: #eff1f5;
+  --fill: #ccd0da;
+  --text: #4c4f69;
+  --text-secondary: #5c5f77;
+  --accent: #1e66f5;
+  --on-accent: #fff;
+  --shadow: rgb(0 0 0 / 14%);
+  /* The default blue falls below 4.5:1 for small text on Latte surfaces. */
+  --link: #174fc4;
+
+  --card: color-mix(in srgb, var(--view), var(--fill) calc(100% / 3));
+  --popover: color-mix(in srgb, var(--view), var(--fill));
+  --field: color-mix(in srgb, var(--rail), var(--sidebar) 70%);
+  --hover: color-mix(in srgb, var(--text) 6.5%, transparent);
+  --active: color-mix(in srgb, var(--text) 11.5%, transparent);
+  --hairline: color-mix(in srgb, var(--text) 7%, transparent);
+  --border: color-mix(in srgb, var(--text) 9.5%, transparent);
+  --focus: color-mix(in srgb, var(--accent) 55%, transparent);
+  --selection: color-mix(in srgb, var(--accent) 34%, transparent);
+
+  --font-ui: system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --window-width: 1180px;
+  --reading-width: 904px;
+  --gutter: clamp(12px, 4vw, 32px);
+  --page-inset: max(var(--gutter), (100% - var(--window-width)) / 2);
+  --header-height: 48px;
+  --radius: 8px;
+
+  --snappy-curve: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-micro: 120ms;
+  --motion-popover: 140ms;
+  --motion-quick: 160ms;
+  --motion-normal: 200ms;
+  --motion-pane: 220ms;
+  --motion-nav: 240ms;
+  --motion-data-bar: 240ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --rail: #11111b;
+    --sidebar: #181825;
+    --view: #1e1e2e;
+    --fill: #313244;
+    --text: #cdd6f4;
+    --text-secondary: #bac2de;
+    --accent: #89b4fa;
+    --on-accent: var(--rail);
+    --shadow: rgb(0 0 0 / 36%);
+    --link: var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-micro: 0ms;
+    --motion-popover: 0ms;
+    --motion-quick: 0ms;
+    --motion-normal: 0ms;
+    --motion-pane: 0ms;
+    --motion-nav: 0ms;
+    --motion-data-bar: 0ms;
+  }
+}
