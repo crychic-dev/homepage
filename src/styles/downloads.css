@@ -158,10 +158,16 @@ main:has(#downloads) + footer { position: static; }
     isolation: isolate;
     anchor-scope: --selected;
   }
+  /* Only the moving indicator paints the selection, including during pointer-down. */
+  #downloads.enhanced nav a {
+    background: transparent;
+    color: var(--text-secondary);
+    -webkit-tap-highlight-color: transparent;
+  }
+  #downloads.enhanced nav a:is(:hover, :focus-visible, [aria-current]) { color: var(--text); }
   #downloads nav [aria-current], #downloads .choices label:has(:checked) {
     anchor-name: --selected;
     box-shadow: none;
-    background: transparent;
   }
   #downloads.enhanced nav::after, #downloads .choices::after {
     content: '';
@@ -176,7 +182,7 @@ main:has(#downloads) + footer { position: static; }
     background: var(--active);
     transition-property: left, top, width;
     transition-duration: var(--motion-normal);
-    transition-timing-function: var(--snappy-curve);
+    transition-timing-function: ease-in-out;
   }
   #downloads .choices::after {
     top: calc(anchor(bottom) - 2px);
@@ -186,8 +192,8 @@ main:has(#downloads) + footer { position: static; }
 }
 
 #downloads.enhanced article, #downloads .choices .path, #downloads .maintenance section {
-  transition: opacity var(--motion-quick) var(--snappy-curve);
-  @starting-style { opacity: 0.4; }
+  transition: opacity var(--motion-quick) ease-out;
+  @starting-style { opacity: 0.65; }
 }
 
 #downloads .suggested-action { padding-inline: 14px; text-align: center; }
