@@ -1,0 +1,205 @@
+---
+import { defaultLocale, messages, type Locale } from '@/i18n';
+import { channels, platforms, type Platform } from '@/lib/downloads/types';
+import { repository } from '@/links';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = messages[locale];
+const suffix = locale === defaultLocale ? '' : '.' + locale;
+const guide = (name: string) => repository + '/blob/main/docs/install/' + name + suffix + '.md';
+const linuxGuides = { linux: 'AppImage', debian: 'deb', arch: 'pacman', flatpak: 'Flatpak', nixos: 'Nix' };
+const systems = {
+  linux: ['Linux', Object.values(linuxGuides)],
+  macos: ['macOS', ['DMG (Apple Silicon)', 'Homebrew', 'Nix']],
+  windows: ['Windows', [copy.installer, 'Scoop']],
+  android: ['Android', ['APK', 'F-Droid']],
+  ios: ['iOS', ['IPA', 'AltStore', 'SideStore']],
+} satisfies Record<Platform, [string, string[]]>;
+---
+
+<section
+  id="downloads" class="reading-width" aria-labelledby="downloads-title"
+  data-messages={JSON.stringify(copy.downloadMessages)}
+>
+  <div class="heading">
+    <h2 id="downloads-title">{copy.downloads}</h2>
+    <select aria-label={copy.channel} hidden>
+      {channels.map((channel) => <option value={channel}>{copy[channel]}</option>)}
+    </select>
+  </div>
+  <div class="recommendation" role="status" aria-atomic="true"></div>
+  <div class="boxed-list">
+    {platforms.map((platform) => {
+      const [name, packages] = systems[platform];
+      return (
+        <details data-platform={platform}>
+          <summary>
+            <strong>{name}</strong>
+            <span>{packages.join(' · ')}</span>
+          </summary>
+          <div class="options">
+            <div data-files></div>
+            <div class="guides">
+              {platform === 'linux' ? (
+                <>
+                  <span>{copy.installGuide}</span>
+                  {Object.entries(linuxGuides).map(([file, label]) => <a href={guide(file)}>{label}</a>)}
+                </>
+              ) : (
+                <a href={guide(platform)} aria-label={name + ' · ' + copy.installGuide}>{copy.installGuide}</a>
+              )}
+            </div>
+          </div>
+        </details>
+      );
+    })}
+  </div>
+  <a class="releases" href={repository + '/releases'}>{copy.githubReleases}</a>
+</section>
+
+<script>
+  import { setupDownloads } from '@/scripts/downloads';
+
+  const section = document.getElementById('downloads');
+  if (section) setupDownloads(section);
+</script>
+
+<style>
+  section {
+    margin-block-start: clamp(56px, 10vh, 100px);
+    scroll-margin-block-start: calc(var(--header-height) + 16px);
+    line-break: strict;
+    overflow-wrap: anywhere;
+  }
+
+  .heading, .recommendation, .guides, [data-files] :global(.file) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+  }
+
+  .heading, .recommendation, [data-files] :global(.file) {
+    justify-content: space-between;
+  }
+
+  .heading {
+    min-block-size: 44px;
+    margin-block-end: 12px;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.375rem;
+  }
+
+  select {
+    min-block-size: 40px;
+    padding-inline: 12px;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--card);
+    color: inherit;
+    font: 600 0.9375rem var(--font-ui);
+    cursor: pointer;
+  }
+
+  .recommendation {
+    min-block-size: 80px;
+    margin-block-end: 16px;
+    padding: 12px 16px;
+    font-size: 0.9375rem;
+    border-radius: var(--radius);
+    background: var(--sidebar);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  @media not (scripting: enabled) {
+    .recommendation:empty { display: none; }
+  }
+
+  .recommendation > :global(:first-child) { flex: 1 1 12rem; }
+  .recommendation :global(.flat) {
+    min-block-size: 44px;
+    font-weight: 600;
+  }
+
+  .recommendation :global(.flat:not(.suggested-action)), [data-files] :global(.flat) {
+    background: var(--hover);
+  }
+
+  .recommendation :global(.flat:not(.suggested-action):hover), [data-files] :global(.flat:hover) {
+    background: var(--active);
+  }
+
+  .boxed-list {
+    --list-radius: calc(var(--radius) + 4px);
+    background: var(--card);
+    border-radius: var(--list-radius);
+    box-shadow: 0 1px 2px var(--shadow);
+  }
+
+  details + details { border-block-start: 1px solid var(--border); }
+  details:first-child summary { border-radius: var(--list-radius) var(--list-radius) 0 0; }
+  details:last-child:not([open]) summary { border-radius: 0 0 var(--list-radius) var(--list-radius); }
+
+  summary {
+    display: grid;
+    grid-template-columns: 7rem 1fr auto;
+    align-items: center;
+    gap: 0 12px;
+    padding: 12px 16px;
+    min-block-size: 56px;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color var(--motion-micro) var(--snappy-curve);
+  }
+
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { background: var(--hover); }
+  summary:active { background: var(--active); }
+  summary::after {
+    content: '';
+    inline-size: 8px;
+    block-size: 8px;
+    margin-inline-end: 4px;
+    border-block-end: 2px solid;
+    border-inline-end: 2px solid;
+    transform: rotate(45deg);
+    transition: transform var(--motion-quick) var(--snappy-curve);
+  }
+
+  details[open] summary::after { transform: rotate(225deg); }
+
+  .options { padding: 0 16px 10px; }
+  .guides, .releases, summary span, section :global(small) {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+  }
+
+  .guides { row-gap: 0; }
+  .guides a, .releases { padding-block: 10px; }
+  .releases { display: inline-block; margin-block-start: 6px; }
+  section :global(small) { display: block; font-variant-numeric: tabular-nums; }
+  [data-files] :global(.file) {
+    gap: 0 12px;
+    min-block-size: 44px;
+    padding-block: 6px;
+    border-block-start: 1px solid var(--border);
+    font-weight: 600;
+  }
+  [data-files] :global(small) { font-weight: 400; }
+  [data-files] :global(button) { margin: 6px 0 6px 12px; }
+
+  @media (width < 560px) {
+    summary { grid-template-columns: 1fr auto; }
+    summary::after { grid-area: 1 / 2 / 3 / 3; }
+    .recommendation { min-block-size: 126px; column-gap: 8px; }
+    .recommendation :global(a:not(.flat)) { font-size: 0.875rem; }
+    .recommendation > :global(:first-child) { flex-basis: 100%; }
+  }
+</style>

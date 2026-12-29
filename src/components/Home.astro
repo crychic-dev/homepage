@@ -1,6 +1,7 @@
 ---
 import Layout from '@/layouts/Layout.astro';
 import Hero from './Hero.astro';
+import Downloads from './Downloads.astro';
 import type { Locale } from '@/i18n';
 
 interface Props {
@@ -14,7 +15,6 @@ const { locale } = Astro.props;
   <main>
     <Hero locale={locale} />
     {/* P3: showcase */}
-    {/* P5: downloads */}
-    <div id="downloads"></div>
+    <Downloads locale={locale} />
   </main>
 </Layout>

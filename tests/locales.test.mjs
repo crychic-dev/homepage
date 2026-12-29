@@ -11,11 +11,15 @@ test('every locale has exactly the English keys and nonempty translations', () =
   assert.deepEqual(Object.keys(messages).sort(), Object.keys(routes).sort());
   for (const [locale, copy] of Object.entries(messages)) {
     assert.deepEqual(Object.keys(copy).sort(), Object.keys(messages.en).sort(), locale);
-    for (const [key, value] of Object.entries(copy)) {
+    assert.deepEqual(Object.keys(copy.downloadMessages).sort(), Object.keys(messages.en.downloadMessages).sort(), locale);
+    const { downloadMessages, ...labels } = copy;
+    for (const [key, value] of Object.entries({ ...labels, ...downloadMessages })) {
       for (const text of [value].flat()) {
         assert.ok(text.trim(), locale + ': ' + key);
       }
     }
+    assert.deepEqual(downloadMessages.unavailable.match(/\{\w+\}/g).sort(), ['{channel}', '{platform}']);
+    assert.deepEqual(downloadMessages.chooseArch.match(/\{\w+\}/g), ['{platform}']);
   }
 });
 
@@ -81,9 +85,40 @@ for (const [locale, path] of Object.entries(routes)) {
     assert.deepEqual(phrases.map(({ attrs }) => 'data-current' in attrs), [false, false, true]);
     assert.equal(find('p')[0].text, copy.heroSubtitle);
     assert.equal(find('a', { href: '#downloads' })[0].text, copy.getCrychic);
-    assert.equal(find('div', { id: 'downloads' }).length, 1);
+    assert.equal(find('section', { id: 'downloads' }).length, 1);
     const sources = find('a', { href: 'https://github.com/crychic-dev/crychic' });
     assert.equal(sources.filter(({ text }) => text === copy.source).length, 2);
+  });
+
+  test(path + ' has all five install rows, local guides and a progressive channel picker', () => {
+    const find = elements(path + 'index.html');
+    const section = find('section', { id: 'downloads' })[0];
+    assert.equal(find('h2', { id: section.attrs['aria-labelledby'] })[0].text, copy.downloads);
+    assert.deepEqual(JSON.parse(section.attrs['data-messages']), copy.downloadMessages);
+    assert.equal(find('select', { 'aria-label': copy.channel, hidden: '' }).length, 1);
+    assert.deepEqual(find('option').map(({ attrs, text }) => [attrs.value, text]), [
+      ['stable', copy.stable], ['beta', copy.beta], ['canary', copy.canary],
+    ]);
+    const systems = {
+      linux: ['Linux', 'AppImage', 'deb', 'pacman', 'Flatpak', 'Nix'],
+      windows: ['Windows', copy.installer, 'Scoop'],
+      macos: ['macOS', 'Apple Silicon', 'DMG', 'Homebrew', 'Nix'],
+      android: ['Android', 'APK', 'F-Droid'],
+      ios: ['iOS', 'IPA', 'AltStore', 'SideStore'],
+    };
+    assert.equal(find('details').length, 5);
+    assert.equal(find('summary').length, 5);
+    for (const [id, names] of Object.entries(systems)) {
+      const row = find('details', { 'data-platform': id })[0];
+      for (const name of [...names, copy.installGuide]) assert.ok(row.text.includes(name), name);
+    }
+    const repo = 'https://github.com/crychic-dev/crychic';
+    const suffix = locale === 'en' ? '' : '.' + locale;
+    for (const file of [...Object.keys(systems), 'debian', 'arch', 'flatpak', 'nixos']) {
+      const href = repo + '/blob/main/docs/install/' + file + suffix + '.md';
+      assert.equal(find('a', { href }).length, 1, href);
+    }
+    assert.equal(find('a', { href: repo + '/releases' })[0].text, copy.githubReleases);
   });
 
   test(path + '404.html is localized, excluded from indexing and links home', () => {
