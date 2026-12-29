@@ -1,5 +1,5 @@
 import { repository } from '../../links.ts';
-import { channels, type Channel, type DesktopDownload, type Download } from './types.ts';
+import { channels, type Channel, type DesktopDownload } from './types.ts';
 
 export const updates = 'https://updates.crychic.moe';
 
@@ -52,34 +52,4 @@ export function isIPAURL(channel: Channel, url: string) {
   if (!url.endsWith('.ipa') || !channels.includes(channel)) return false;
   const prefix = updates + '/altstore/' + channel + '/';
   return isReleaseURL(url) || (url.startsWith(prefix) && safeSegment(url.slice(prefix.length)));
-}
-
-export function fileInstructions(file: Download, channel: Channel) {
-  const { url, kind } = file;
-  if (typeof url !== 'string') return null;
-  if (kind === 'ipa') return isIPAURL(channel, url) ? { verify: '', run: '' } : null;
-  if (!/^[0-9a-f]{64}$/i.test(file.sha256)) return null;
-  const filename = url.slice(url.lastIndexOf('/') + 1);
-  let verify = 'sha256sum ' + filename;
-  let run = '';
-  switch (file.platform) {
-    case 'linux': {
-      const command = linuxInstallCommand(file);
-      if (!command) return null;
-      run = command;
-      break;
-    }
-    case 'windows':
-      if (!isReleaseURL(url) || !filename.endsWith('.exe')) return null;
-      verify = 'Get-FileHash -Algorithm SHA256 -LiteralPath .\\' + filename;
-      break;
-    case 'macos':
-      if (!isReleaseURL(url) || !filename.endsWith('.dmg')) return null;
-      verify = 'shasum -a 256 ' + filename;
-      break;
-    case 'android':
-      if (apkURL(channel, filename) !== url) return null;
-      break;
-  }
-  return { verify, run };
 }

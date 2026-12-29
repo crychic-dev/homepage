@@ -1,4 +1,5 @@
 ---
+import { repository } from '@/links';
 import { messages, type Locale } from '@/i18n';
 import { installCatalog, type InstallMethod } from '@/lib/downloads/server/catalog';
 import { channels, type Platform } from '@/lib/downloads/types';
@@ -39,7 +40,8 @@ const names = {
   <div class="notice" hidden>
     <span role="status"></span>
     <button type="button" class="flat" data-retry>{copy.downloadMessages.retry}</button>
-    <button type="button" class="flat" data-canary>{copy.downloadMessages.viewCanary}</button>
+    <button type="button" class="flat" data-switch></button>
+    <a href={repository + '/releases'}>{copy.install.releases}</a>
   </div>
   {platforms.map((platform) => {
     const methods = catalogs[0][platform];
@@ -59,7 +61,7 @@ const names = {
           {(platform === 'android' || platform === 'ios') && (
             <>
               <p class="requirement">{copy.install[platform]}</p>
-              <p class="fallback">{copy.install.noMobile}</p>
+              <p class="fallback mobile-hint">{copy.install.noMobile}</p>
             </>
           )}
           {methods.map(({ id }, index) => (

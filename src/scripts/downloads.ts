@@ -1,5 +1,6 @@
+import { fetchReleases } from '@/lib/downloads/resolve';
 import { detectPlatform } from '@/lib/downloads/platform';
-import { fileInstructions } from '@/lib/downloads/release-file';
+import { linuxInstallCommand } from '@/lib/downloads/release-file';
 import { readSelection, selectionUrl } from '@/lib/downloads/selection';
 import type { Arch, Channel, Download, Platform, ReleasePayload } from '@/lib/downloads/types';
 import type en from '@/i18n/en';
@@ -14,15 +15,16 @@ const size = new Intl.NumberFormat(document.documentElement.lang, {
   style: 'unit', unit: 'megabyte', maximumFractionDigits: 1,
 });
 
-function showArtifact(container: HTMLElement, files: Download[], channel: Channel, arch: Arch | null) {
+function showArtifact(container: HTMLElement, files: Download[], arch: Arch | null) {
   const live = container.querySelector<HTMLElement>('.live')!;
   const link = live.querySelector<HTMLAnchorElement>('[data-download]')!;
-  const fileInfo = live.querySelector<HTMLElement>('[data-file]')!;
+  const run = live.querySelector<HTMLElement>('.run');
   const meta = live.querySelector('small')!;
   const picker = live.querySelector('select');
   const candidates = files.filter((file) => file.kind === container.dataset.artifact);
   live.hidden = candidates.length === 0;
-  fileInfo.hidden = link.hidden = true;
+  if (run) run.hidden = true;
+  link.hidden = true;
   link.removeAttribute('href');
   meta.textContent = '';
   if (live.hidden) return false;
@@ -33,22 +35,15 @@ function showArtifact(container: HTMLElement, files: Download[], channel: Channe
   }
   const file = picker ? candidates.find((file) => file.arch === picker.value) : candidates[0];
   if (!file) return true;
-  const instructions = fileInstructions(file, channel);
-  if (!instructions) {
-    live.hidden = true;
-    return false;
+  if (run && file.platform === 'linux') {
+    run.querySelector('code')!.textContent = linuxInstallCommand(file);
+    run.hidden = false;
   }
   link.href = file.url;
   const description = [file.version, formatArch(file.arch), size.format(file.size / 1_000_000)].join(' · ');
   meta.textContent = description;
   link.setAttribute('aria-label', link.textContent + ' · ' + description);
-  if ('sha256' in file) {
-    const [hash, verify, run] = fileInfo.querySelectorAll('code');
-    hash.textContent = file.sha256;
-    verify.textContent = instructions.verify;
-    if (run) run.textContent = instructions.run;
-  }
-  fileInfo.hidden = link.hidden = false;
+  link.hidden = false;
   return true;
 }
 
@@ -58,7 +53,7 @@ export function setupDownloads(section: HTMLElement) {
   const linuxMethod = section.querySelector<HTMLSelectElement>('#linux-method')!;
   const notice = section.querySelector<HTMLElement>('.notice')!;
   const retry = notice.querySelector<HTMLButtonElement>('[data-retry]')!;
-  const canary = notice.querySelector<HTMLButtonElement>('[data-canary]')!;
+  const alternate = notice.querySelector<HTMLButtonElement>('[data-switch]')!;
   const feedback = section.querySelector<HTMLElement>('.feedback')!;
   const panels = Array.from(section.querySelectorAll<HTMLElement>('[data-platform]'));
   const links = section.querySelectorAll<HTMLAnchorElement>('[data-os], [data-method]');
@@ -75,34 +70,56 @@ export function setupDownloads(section: HTMLElement) {
   const url = new URL(location.href);
   const state = readSelection(url.searchParams, methods, device.platform);
   const manualArch: Partial<Record<Platform, Arch>> = {};
-  let payload: ReleasePayload | null | undefined;
+  const cache = new Map<Channel, ReleasePayload>();
+  let payload: Partial<ReleasePayload> | undefined;
   let pending: AbortController | undefined;
   let resetFeedback: number;
+
+  const qr = section.querySelector<HTMLDetailsElement>('.qr')!;
+  const desktop = matchMedia('(min-width: 700px)');
+  qr.open = desktop.matches;
+  desktop.onchange = () => { qr.open = desktop.matches; };
+  function updateQR() {
+    qr.hidden = state.channel !== 'canary' || payload?.android?.status !== 'available';
+    if (qr.hidden || !qr.open || state.method !== 'fdroid') return;
+    const template = qr.querySelector('template')!;
+    if (template.content.firstChild) {
+      template.content.querySelector('img')!.onerror = () => { qr.hidden = true; };
+      qr.append(template.content);
+    }
+  }
+  qr.ontoggle = updateQR;
 
   function render() {
     const { os, method, channel } = state;
     const panel = document.getElementById(os)!;
     const mobile = os === 'android' || os === 'ios';
     const result = payload?.[mobile ? os : 'desktop'];
-    const files = result?.status === 'available' && Array.isArray(result.downloads)
+    const files = result?.status === 'available'
       ? result.downloads.filter((file) => file.platform === os) : [];
     const arch = manualArch[os] ?? (os === device.platform ? device.arch : null);
     const article = document.getElementById(method)!;
     const artifact = article.querySelector<HTMLElement>('[data-artifact]');
     const source = article.querySelector<HTMLElement>('[data-mobile-source]');
-    const available = artifact ? showArtifact(artifact, files, channel, arch) : files.length > 0;
-    const loading = payload === undefined;
-    const failed = !loading && (!result || result.status === 'error' ||
-      (result.status === 'available' && !Array.isArray(result.downloads)));
-    const missing = !loading && !failed && !available && (mobile || !!artifact);
+    const available = artifact ? showArtifact(artifact, files, arch) : files.length > 0;
+    const loading = !result;
+    const failed = result?.status === 'error';
+    const missing = result?.status === 'unavailable' || (result?.status === 'available' && !available && !!artifact);
 
-    if (source) source.hidden = loading || missing;
-    if (notice.nextElementSibling !== article) article.before(notice);
-    notice.hidden = !failed && !missing && !(loading && (mobile || artifact));
+    if (source) source.hidden = !available && !(failed && channel === 'canary');
+    updateQR();
+    const direct = mobile || artifact?.parentElement === article;
+    if (direct) article.before(notice);
+    else article.after(notice);
+    section.toggleAttribute('data-pending', loading);
+    notice.hidden = !failed && !missing && !(loading && direct);
     retry.hidden = !failed;
-    canary.hidden = !missing || channel === 'canary';
-    let message = copy.loading;
-    if (failed) message = copy.failed;
+    const next = channel === 'stable' || (mobile && channel === 'beta') ? 'canary' : 'stable';
+    alternate.hidden = !missing || (mobile && channel === 'canary') ||
+      cache.get(next)?.[mobile ? os : 'desktop'].status === 'unavailable';
+    alternate.value = next;
+    alternate.textContent = next === 'stable' ? copy.viewStable : copy.viewCanary;
+    let message = failed ? copy.failed : copy.loading;
     if (missing) {
       message = copy.unavailable
         .replace('{platform}', panel.querySelector('h2')!.textContent!)
@@ -138,27 +155,19 @@ export function setupDownloads(section: HTMLElement) {
 
   async function load() {
     pending?.abort();
-    const request = new AbortController();
-    pending = request;
-    const { signal } = request;
-    const channel = state.channel;
-    payload = undefined;
+    const { channel } = state;
+    payload = cache.get(channel);
     select();
-    const timeout = window.setTimeout(() => request.abort(), 8000);
-    try {
-      const response = await fetch('/api/releases/' + channel, { signal, redirect: 'error' });
-      if (!response.ok) throw new Error();
-      const data: ReleasePayload = await response.json();
-      if (data.channel !== channel) throw new Error();
-      if (pending !== request) return;
-      payload = signal.aborted ? null : data;
-    } catch {
-      if (pending !== request) return;
-      payload = null;
-    } finally {
-      window.clearTimeout(timeout);
+    if (payload) return;
+    pending = new AbortController();
+    const { signal } = pending;
+    const data = await fetchReleases(channel, signal, (source) => {
+      payload = { ...payload, ...source };
+      render();
+    });
+    if (!signal.aborted && ![data.desktop, data.android, data.ios].some((feed) => feed.status === 'error')) {
+      cache.set(channel, data);
     }
-    render();
   }
 
   async function copyCommand(button: HTMLElement) {
@@ -201,8 +210,8 @@ export function setupDownloads(section: HTMLElement) {
     }
   });
   retry.addEventListener('click', load);
-  canary.addEventListener('click', () => {
-    state.channel = 'canary';
+  alternate.addEventListener('click', () => {
+    state.channel = alternate.value as Channel;
     picker.focus();
     void load();
   });

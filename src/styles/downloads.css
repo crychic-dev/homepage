@@ -1,3 +1,15 @@
+html:has(#downloads) { scrollbar-gutter: stable; }
+
+/* The OS links remain usable as fragment links if the module fails to load. */
+@media (scripting: enabled) {
+  #downloads:not(.enhanced) [data-platform]:not(:target, :has(:target)),
+  #downloads[data-pending] .notice:not([hidden]) ~ :is(article, aside) { display: none; }
+
+  body:has(#downloads:not(.enhanced), #downloads[data-pending]):not(:has(:target)) footer {
+    display: none;
+  }
+}
+
 #downloads {
   line-break: strict;
   overflow-wrap: anywhere;
@@ -91,7 +103,8 @@
   padding: 10px 14px;
   margin-block: 16px 20px;
 }
-#downloads .notice span { flex: 1 1 12rem; }
+#downloads .notice span { flex: 1 1 12rem; align-self: flex-start; padding-block: 8px; }
+#downloads[data-pending] .notice a { display: none; }
 #downloads .notice button { background: var(--active); }
 
 #downloads details { border-block-start: 1px solid var(--border); }
@@ -181,4 +194,37 @@
   #downloads:lang(ja) h1 { font-size: 0.98rem; }
   #downloads select { padding-inline: 4px; font-size: 0.8125rem; }
   #downloads .methods a { padding-inline: 6px; font-size: 0.8125rem; }
+}
+
+/* Static HTML cannot check the mobile feeds. Offer the published repository only. */
+#downloads:not(.enhanced):not(:has(#channel [value="canary"]:checked)) [data-mobile-source],
+#downloads:has(#channel [value="canary"]:checked) .mobile-hint,
+#downloads:not(.enhanced) .qr { display: none; }
+
+#downloads .qr img {
+  display: block;
+  inline-size: 245px;
+  aspect-ratio: 1;
+  block-size: auto;
+  box-sizing: content-box;
+  max-inline-size: calc(100% - 24px);
+  padding: 12px;
+  margin: 0 auto 16px;
+  background: #fff;
+  border-radius: var(--radius);
+  image-rendering: pixelated;
+}
+
+@media (width >= 700px) {
+  #downloads .repo {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+  }
+  #downloads .qr {
+    flex: 0 0 269px;
+    border: none;
+    margin-inline-start: auto;
+  }
+  #downloads .qr summary { display: none; }
 }

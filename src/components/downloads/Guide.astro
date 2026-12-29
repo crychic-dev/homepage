@@ -150,11 +150,25 @@ const repoSteps = 'commands' in method && 'repository' in method.commands;
 
 {(method.id === 'fdroid' || method.id === 'altstore' || method.id === 'sidestore') && (
   <div data-mobile-source>
-    <p>{method.id === 'fdroid' ? copy.addAndroid : copy.addIos.replace('{store}', method.id === 'altstore' ? 'AltStore Classic' : 'SideStore')}</p>
-    <div class="source-actions">
-      {sources.map((source, index) => (
-        <a class="flat suggested-action" href={source.openUrl} data-channel={channels[index]}>{copy[method.id]}</a>
-      ))}
+    <div class="repo">
+      <div>
+        <p>{method.id === 'fdroid' ? copy.addAndroid : copy.addIos.replace('{store}', method.id === 'altstore' ? 'AltStore Classic' : 'SideStore')}</p>
+        <div class="source-actions">
+          {sources.map((source, index) => (
+            <a class="flat suggested-action" href={source.openUrl} data-channel={channels[index]}>{copy[method.id]}</a>
+          ))}
+        </div>
+      </div>
+      {method.id === 'fdroid' && (
+        <details class="qr">
+          <summary>{copy.showQR}</summary>
+          {variants.map((item, index) => item.id === 'fdroid' && channels[index] === 'canary' && (
+            <template data-qr="canary">
+              <img src={item.source.qrUrl} width="490" height="490" loading="lazy" alt={copy.scanQR} />
+            </template>
+          ))}
+        </details>
+      )}
     </div>
     <details>
       <summary>{copy.manual}</summary>
