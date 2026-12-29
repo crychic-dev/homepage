@@ -257,7 +257,9 @@ for (const [locale, path] of Object.entries(routes)) {
           const [container] = find('div', { 'data-artifact': artifact });
           const fallback = container.children.find((node) => node.tagName === 'div');
           const link = fallback.childNodes.find((node) => node.tagName === 'a');
-          assert.equal(link.attrs.find(({ name }) => name === 'href').value, 'https://github.com/crychic-dev/crychic/releases');
+          const attrs = Object.fromEntries(link.attrs.map(({ name, value }) => [name, value]));
+          assert.equal(attrs.href, 'https://github.com/crychic-dev/crychic/releases');
+          assert.equal(attrs.class, 'flat suggested-action', id);
           assert.equal(textContent(link), copy.install.releases);
         }
       }

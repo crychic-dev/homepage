@@ -20,7 +20,7 @@ const menu = 'architectures-' + kind;
 <div data-artifact={kind}>
   <div class="fallback">
     <p>{guide.noScript}</p>
-    <a href={repository + '/releases'}>{guide.releases}</a>
+    <a class="flat suggested-action" href={repository + '/releases'}>{guide.releases}</a>
   </div>
   <div class="live" hidden>
     <div class="file-row">
