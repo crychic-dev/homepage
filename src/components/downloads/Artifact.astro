@@ -1,0 +1,48 @@
+---
+import { messages, type Locale } from '@/i18n';
+import type { Download } from '@/lib/downloads/types';
+import { repository } from '@/links';
+import Command from './Command.astro';
+
+interface Props {
+  locale: Locale;
+  kind: Download['kind'];
+}
+
+const { locale, kind } = Astro.props;
+const copy = messages[locale];
+const guide = copy.install;
+const formats = { appimage: 'AppImage', deb: '.deb', pacman: 'pacman', setup: 'EXE', dmg: 'DMG', apk: 'APK', ipa: 'IPA' };
+const linux = kind === 'appimage' || kind === 'deb' || kind === 'pacman';
+---
+
+<div data-artifact={kind}>
+  <div class="fallback">
+    <p>{guide.noScript}</p>
+    <a href={repository + '/releases'}>{guide.releases}</a>
+  </div>
+  <div class="live" hidden>
+    <div class="file-row">
+      {(linux || kind === 'setup') && (
+        <select data-arch aria-label={guide.arch}>
+          <option value="" disabled>{guide.choose}</option>
+          <option value="x64">x64</option>
+          <option value="arm64">ARM64</option>
+        </select>
+      )}
+      <a class="flat suggested-action" data-download>{copy.downloads} · {formats[kind]}</a>
+      <small data-metadata></small>
+    </div>
+    <div data-file hidden>
+      {kind === 'ipa' ? <p>{guide.noHash}</p> : (
+        <details>
+          <summary>{guide.verify}</summary>
+          <Command label={guide.copy} />
+          <p>{guide.compare}</p>
+          <Command label={guide.copy} />
+        </details>
+      )}
+      {linux && <div class="run"><h4>{guide.fromFolder}</h4><Command label={guide.copy} /></div>}
+    </div>
+  </div>
+</div>

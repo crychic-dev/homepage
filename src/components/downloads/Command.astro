@@ -1,0 +1,22 @@
+---
+import { channels } from '@/lib/downloads/types';
+
+interface Props {
+  text?: string | string[];
+  label: string;
+}
+
+const { text = '', label } = Astro.props;
+const values = typeof text === 'string' ? [text] : text;
+const varies = new Set(values).size > 1;
+---
+
+<div class="command">
+  {varies ? values.map((value, index) => <code data-channel={channels[index]}>{value}</code>) : <code>{values[0]}</code>}
+  <button type="button" class="flat copy" aria-label={label} title={label}>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <rect x="5.5" y="5.5" width="9" height="9" rx="1.5" />
+      <path d="M3.5 10.5H3A1.5 1.5 0 0 1 1.5 9V3A1.5 1.5 0 0 1 3 1.5h6a1.5 1.5 0 0 1 1.5 1.5v.5" />
+    </svg>
+  </button>
+</div>

@@ -1,0 +1,26 @@
+---
+import type { Platform } from '@/lib/downloads/types';
+
+interface Props { platform: Platform }
+
+const { platform } = Astro.props;
+---
+
+<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+  {platform === 'linux' && (
+    <path fill-rule="evenodd" d="M12 1c-3.3 0-5 2.5-5 6 0 3.6-4 6-4 11l-2 2 6 2 2-1h6l2 1 6-2-2-2c0-5-4-7.4-4-11 0-3.5-1.7-6-5-6Zm-2 5a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm4 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM9 8l3-1.5L15 8l-3 2Zm1 2.5 2 1 2-1c1 2 3 4.5 3 7.5l-2 1H9l-2-1c0-3 2-5.5 3-7.5Z" />
+  )}
+  {platform === 'macos' && (
+    <path d="M17 1c0 2.7-2 5-4.8 5.1C12 3.7 14.3 1.2 17 1Zm3.9 7.3c-3.5 2-3.7 7 .6 8.7-1 2.6-3.1 6-5.3 6-1.5 0-2.1-.9-4-.9-1.7 0-2.6.9-4 .9-2.4 0-6-5.7-6-10.4C2.2 8.4 5 6 8 6c1.8 0 3 1.1 4.3 1.1C13.6 7.1 15 6 16.6 6c1.9 0 3.4.8 4.3 2.3Z" />
+  )}
+  {platform === 'windows' && <path d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z" />}
+  {platform === 'android' && (
+    <path fill-rule="evenodd" d="m5.3 4 2.4 4a11 11 0 0 1 8.6 0l2.4-4 1.2.7-2.3 3.9A11 11 0 0 1 23 18H1a11 11 0 0 1 5.4-9.4L4.1 4.7ZM7 15a1 1 0 1 0 0-2 1 1 0 1 0 0 2Zm10 0a1 1 0 1 0 0-2 1 1 0 1 0 0 2Z" />
+  )}
+  {platform === 'ios' && (
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <rect x="5.5" y="1.5" width="13" height="21" rx="3" />
+      <path d="M10 4h4m-4 15.5h4" />
+    </g>
+  )}
+</svg>

@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parse } from 'parse5';
 import { messages } from '../src/i18n/index.ts';
+import { channels } from '../src/lib/downloads/types.ts';
+import { installCatalog } from '../src/lib/downloads/server/catalog.ts';
 
 const routes = { en: '/', 'zh-Hans': '/zh-hans/', 'zh-Hant': '/zh-hant/', ja: '/ja/' };
 const site = 'https://crychic.moe';
@@ -12,14 +14,17 @@ test('every locale has exactly the English keys and nonempty translations', () =
   for (const [locale, copy] of Object.entries(messages)) {
     assert.deepEqual(Object.keys(copy).sort(), Object.keys(messages.en).sort(), locale);
     assert.deepEqual(Object.keys(copy.downloadMessages).sort(), Object.keys(messages.en.downloadMessages).sort(), locale);
-    const { downloadMessages, ...labels } = copy;
-    for (const [key, value] of Object.entries({ ...labels, ...downloadMessages })) {
+    const { install, downloadMessages, ...labels } = copy;
+    assert.deepEqual(Object.keys(install).sort(), Object.keys(messages.en.install).sort(), locale);
+    for (const [key, value] of Object.entries({ ...labels, ...downloadMessages, ...install })) {
       for (const text of [value].flat()) {
         assert.ok(text.trim(), locale + ': ' + key);
       }
     }
     assert.deepEqual(downloadMessages.unavailable.match(/\{\w+\}/g).sort(), ['{channel}', '{platform}']);
-    assert.deepEqual(downloadMessages.chooseArch.match(/\{\w+\}/g), ['{platform}']);
+    for (const [key, value] of Object.entries(install)) {
+      assert.deepEqual(value.match(/\{\w+\}/g), messages.en.install[key].match(/\{\w+\}/g), key);
+    }
   }
 });
 
@@ -127,37 +132,53 @@ for (const [locale, path] of Object.entries(routes)) {
     if (locale !== 'en') assert.notEqual(copy.heroScreenshotAlt, messages.en.heroScreenshotAlt);
   });
 
-  test(path + 'download/ has all five install rows, local guides and a progressive channel picker', () => {
+  test(path + 'download/ renders five systems and all installation methods without JavaScript', () => {
     const find = elements(path + 'download/index.html');
     assert.equal(find('picture').length, 0);
-    assert.equal(find('script').length, 1);
     const section = find('section', { id: 'downloads' })[0];
     assert.equal(find('h1', { id: section.attrs['aria-labelledby'] })[0].text, copy.downloadTitle);
     assert.deepEqual(JSON.parse(section.attrs['data-messages']), copy.downloadMessages);
-    assert.equal(find('select', { 'aria-label': copy.channel, hidden: '' }).length, 1);
-    assert.deepEqual(find('option').map(({ attrs, text }) => [attrs.value, text]), [
-      ['stable', copy.stable], ['beta', copy.beta], ['canary', copy.canary],
-    ]);
-    const systems = {
-      linux: ['Linux', 'AppImage', 'deb', 'pacman', 'Flatpak', 'Nix'],
-      windows: ['Windows', copy.installer, 'Scoop'],
-      macos: ['macOS', 'Apple Silicon', 'DMG', 'Homebrew', 'Nix'],
-      android: ['Android', 'APK', 'F-Droid'],
-      ios: ['iOS', 'IPA', 'AltStore', 'SideStore'],
-    };
-    assert.equal(find('details').length, 5);
-    assert.equal(find('summary').length, 5);
-    for (const [id, names] of Object.entries(systems)) {
-      const row = find('details', { 'data-platform': id })[0];
-      for (const name of [...names, copy.installGuide]) assert.ok(row.text.includes(name), name);
+    assert.equal(find('select', { id: 'channel', 'aria-label': copy.channel }).length, 1);
+    for (const channel of channels) assert.equal(find('option', { value: channel })[0].text, copy[channel]);
+    const catalog = installCatalog('stable');
+    assert.deepEqual(find('a').filter(({ attrs }) => attrs['data-os']).map(({ attrs }) => attrs['data-os']),
+      ['linux', 'macos', 'windows', 'android', 'ios']);
+    assert.equal(find('article').length, Object.values(catalog).flat().length);
+    assert.equal(find('select', { id: 'linux-method', 'aria-label': copy.install.method }).length, 1);
+    for (const [os, methods] of Object.entries(catalog)) {
+      assert.equal(find('section', { id: os, 'data-platform': os }).length, 1);
+      for (const { id, artifact } of methods) {
+        const [article] = find('article', { id });
+        assert.ok(!('hidden' in article.attrs));
+        const label = find('a', { 'data-method': id, href: '#' + id })[0].text;
+        assert.equal(label, find('h3', { id: article.attrs['aria-labelledby'] })[0].text);
+        if (os === 'linux') assert.equal(find('option', { value: id })[0].text, label);
+        if (artifact) assert.equal(find('div', { 'data-artifact': artifact }).length, 1);
+      }
     }
-    const repo = 'https://github.com/crychic-dev/crychic';
-    const suffix = locale === 'en' ? '' : '.' + locale;
-    for (const file of [...Object.keys(systems), 'debian', 'arch', 'flatpak', 'nixos']) {
-      const href = repo + '/blob/main/docs/install/' + file + suffix + '.md';
-      assert.equal(find('a', { href }).length, 1, href);
+    assert.equal(find('div', { class: 'command' }).length, find('button', { 'aria-label': copy.install.copy }).length);
+    assert.ok(!find('a').some(({ attrs }) => attrs.href?.includes('/docs/install/')));
+    assert.equal(find('summary').filter(({ text }) => text === copy.install.verify).length, 6);
+  });
+
+  test(path + 'download/ contains the catalog commands and sources for all three channels', () => {
+    const find = elements(path + 'download/index.html');
+    for (const channel of channels) {
+      const blocks = find('code').filter(({ attrs }) => !attrs['data-channel'] || attrs['data-channel'] === channel);
+      const values = new Set(blocks.map(({ text }) => text));
+      for (const method of Object.values(installCatalog(channel)).flat()) {
+        for (const command of Object.values(method.commands ?? {})) assert.ok(values.has(command), method.id + ': ' + command);
+        if (method.source) {
+          assert.equal(find('a', { href: method.source.openUrl, 'data-channel': channel }).length, 1);
+          assert.ok(values.has(method.source.manualUrl));
+          if (method.source.fingerprint) assert.ok(values.has(method.source.fingerprint));
+        }
+        if (method.releases) {
+          assert.ok(values.has(method.releases.commandTemplate));
+          assert.ok(find('a', { href: method.releases.url }).length > 0);
+        }
+      }
     }
-    assert.equal(find('a', { href: repo + '/releases' })[0].text, copy.githubReleases);
   });
 
   test(path + '404.html is localized, excluded from indexing and links home', () => {

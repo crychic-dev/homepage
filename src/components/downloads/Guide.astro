@@ -1,0 +1,172 @@
+---
+import { messages, type Locale } from '@/i18n';
+import type { InstallMethod } from '@/lib/downloads/server/catalog';
+import { channels } from '@/lib/downloads/types';
+import Artifact from './Artifact.astro';
+import Command from './Command.astro';
+
+interface Props {
+  locale: Locale;
+  variants: InstallMethod[];
+}
+
+type Keys<T> = T extends { commands: infer C } ? keyof C : never;
+const { locale, variants } = Astro.props;
+const copy = messages[locale].install;
+const method = variants[0];
+const sources = variants.flatMap((item) => 'source' in item ? [item.source] : []);
+const command = (key: Keys<InstallMethod>) => variants.map((item) => {
+  if (!('commands' in item) || !(key in item.commands)) throw new Error(item.id + ': missing ' + key);
+  return (item.commands as Record<string, string>)[key];
+});
+const standalone = method.id === 'debian' || method.id === 'arch';
+const repoSteps = 'commands' in method && 'repository' in method.commands;
+---
+
+{method.id === 'flatpak' && (
+  <>
+    <p>{copy.flatpak}</p>
+    <div class="source-actions">
+      {sources.map((source, index) => (
+        <a class="flat suggested-action" href={source.openUrl} data-channel={channels[index]}>{copy.software}</a>
+      ))}
+    </div>
+    <ol>
+      <li>{copy.terminal}<Command text={command('install')} label={copy.copy} /></li>
+    </ol>
+    <details>
+      <summary>{copy.sourceUrl}</summary>
+      <Command text={sources.map((source) => source.manualUrl)} label={copy.copy} />
+    </details>
+  </>
+)}
+
+{method.id === 'rpm-dnf' && <p>{copy.dnf}</p>}
+{(method.id === 'void' || method.id === 'slackware' || method.id === 'gentoo') && <p>{copy[method.id]}</p>}
+{repoSteps && (
+  <ol>
+    {standalone && (
+      <li>
+        {method.id === 'arch' ? copy.trustKey : copy.key}
+        <Command text={command('signingKey')} label={copy.copy} />
+      </li>
+    )}
+    <li>
+      {method.id === 'slackware' ? copy.slackpkg.replace('{file}', method.configFile) : method.id === 'arch' ? copy.pacman : copy.repo}
+      <Command text={command('repository')} label={copy.copy} />
+    </li>
+    <li>{copy.install}<Command text={command('install')} label={copy.copy} /></li>
+  </ol>
+)}
+{method.id === 'rpm-dnf' && <p>{copy.fusion}</p>}
+{method.id === 'rpm-zypper' && <p>{copy.tumbleweed}</p>}
+{standalone && (
+  <details>
+    <summary>{copy.standalone} · {method.id === 'debian' ? '.deb' : 'pacman'}</summary>
+    <Artifact locale={locale} kind={method.artifact} />
+  </details>
+)}
+{method.id === 'arch' && (
+  <details>
+    <summary>AUR</summary>
+    <p>{copy.aur}</p>
+    <Command text={method.commands.aur} label={copy.copy} />
+  </details>
+)}
+
+{method.id === 'nixos' && (
+  <>
+    <ol><li>{copy.runNix}<Command text={command('run')} label={copy.copy} /></li></ol>
+    <details>
+      <summary>flake.nix</summary>
+      <ol>
+        <li>{copy.input}<Command text={command('flakeInput')} label={copy.copy} /></li>
+        <li>{copy.package}<Command text={method.commands.package} label={copy.copy} />
+          <p>{copy.orOverlay}</p><Command text={method.commands.overlay} label={copy.copy} />
+        </li>
+      </ol>
+    </details>
+    <details>
+      <summary>{copy.withoutFlake}</summary>
+      <p>{copy.fetch}</p><Command text={command('fetchGit')} label={copy.copy} />
+      <p>{copy.pin}</p><Command text={command('addPin')} label={copy.copy} />
+      <Command text={method.commands.importPin} label={copy.copy} />
+    </details>
+    <details>
+      <summary>{copy.cache}</summary>
+      <p>{copy.trustCache}</p>
+      <Command text={method.commands.cache} label={copy.copy} />
+    </details>
+  </>
+)}
+
+{'releases' in method && (
+  <div class="standalone">
+    <h4>{copy.standalone}</h4>
+    <p>{method.releases.channels.length === 1 ? copy.onlyStable : copy.noCanary}</p>
+    <ol>
+      <li>
+        {copy.findFile.replace('{file}', method.releases.filenamePattern)}
+        <div class="source-actions"><a class="flat suggested-action" href={method.releases.url}>{copy.releases}</a></div>
+      </li>
+      <li>
+        {method.releases.filenamePattern.includes('<arch>') ? copy.replaceArch : copy.replaceVersion}
+        <Command text={method.releases.commandTemplate} label={copy.copy} />
+      </li>
+    </ol>
+    {method.id === 'tarball' && <p>{copy.tarball}</p>}
+  </div>
+)}
+
+{'artifact' in method && !standalone && <Artifact locale={locale} kind={method.artifact} />}
+{method.id === 'dmg' && (
+  <>
+    <p>{copy.drag}</p>
+    <details>
+      <summary>{copy.blocked}</summary>
+      <p>{copy.unnotarized}</p>
+      <Command text={method.commands.ifBlocked} label={copy.copy} />
+    </details>
+  </>
+)}
+{method.id === 'setup' && <p>{copy.setup}</p>}
+{'notes' in method && method.notes.some((note) => note === 'selfUpdating') && <p>{copy.selfUpdating}</p>}
+{(method.id === 'homebrew' || method.id === 'scoop') && (
+  <>
+    <ol><li>{method.id === 'scoop' ? copy.scoop : copy.install}<Command text={command('install')} label={copy.copy} /></li></ol>
+    {method.id === 'homebrew' && <p>{copy.singleChannel}</p>}
+  </>
+)}
+{method.id === 'nix-darwin' && (
+  <>
+    <ol>
+      <li>{copy.input}<Command text={command('flakeInput')} label={copy.copy} /></li>
+      <li>{copy.darwin}<Command text={method.commands.systemPackages} label={copy.copy} /></li>
+    </ol>
+    <p>{copy.localBuild}</p>
+    <details><summary>{copy.cask}</summary><Command text={command('homebrew')} label={copy.copy} /></details>
+  </>
+)}
+
+{(method.id === 'fdroid' || method.id === 'altstore' || method.id === 'sidestore') && (
+  <div data-mobile-source>
+    <p>{method.id === 'fdroid' ? copy.addAndroid : copy.addIos.replace('{store}', method.id === 'altstore' ? 'AltStore Classic' : 'SideStore')}</p>
+    <div class="source-actions">
+      {sources.map((source, index) => (
+        <a class="flat suggested-action" href={source.openUrl} data-channel={channels[index]}>{copy[method.id]}</a>
+      ))}
+    </div>
+    <details>
+      <summary>{copy.manual}</summary>
+      <p>{copy.sourceUrl}</p>
+      <Command text={sources.map((source) => source.manualUrl)} label={copy.copy} />
+      {method.id === 'fdroid' && (
+        <>
+          <p>{copy.fingerprint}</p>
+          <Command text={method.source.fingerprint} label={copy.copy} />
+        </>
+      )}
+    </details>
+  </div>
+)}
+{(method.id === 'apk' || method.id === 'ipa') && <p>{copy[method.id]}</p>}
