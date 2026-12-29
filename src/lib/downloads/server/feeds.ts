@@ -1,7 +1,6 @@
 import { parseDocument } from 'yaml';
 import type { AndroidDownload, Channel, DesktopDownload, IOSDownload } from '../types.ts';
-import { isReleaseURL, linuxPackageKind } from '../release-file.ts';
-import { apkURL, isIPAURL } from './urls.ts';
+import { apkURL, isIPAURL, isReleaseURL, linuxPackageKind } from '../release-file.ts';
 
 const appID = 'moe.crychic.app';
 const maxAndroidVersionCode = 2_100_000_000;
