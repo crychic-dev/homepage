@@ -1,22 +1,77 @@
 ---
+import { getRelativeLocaleUrl } from 'astro:i18n';
+import Header from '@/components/Header.astro';
+import { defaultLocale, locales, messages, type Locale } from '@/i18n';
+import '@/styles/theme.css';
+import '@/styles/global.css';
+
 interface Props {
-  title?: string;
-  description?: string;
+  locale: Locale;
+  notFound?: boolean;
 }
 
-const { title = 'crychic.moe', description = 'crychic.moe' } = Astro.props;
+const { locale, notFound = false } = Astro.props;
+const copy = messages[locale];
+const repository = 'https://github.com/crychic-dev/crychic';
+const homeUrl = (lang: Locale) => new URL(getRelativeLocaleUrl(lang), Astro.site);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="generator" content={Astro.generator} />
-    <meta name="description" content={description} />
-    <title>{title}</title>
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{notFound ? copy.notFound + ' | Crychic' : copy.title}</title>
+    {notFound ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <>
+        <meta name="description" content={copy.description} />
+        <link rel="canonical" href={homeUrl(locale)} />
+        {locales.map((lang) => (
+          <link rel="alternate" hreflang={lang} href={homeUrl(lang)} />
+        ))}
+        <link rel="alternate" hreflang="x-default" href={homeUrl(defaultLocale)} />
+      </>
+    )}
   </head>
   <body>
+    <Header locale={locale} repository={repository} />
     <slot />
+    <footer>
+      <div class="window-width">
+        <a href={repository + '/issues'}>{copy.issues}</a>
+        <a href={repository + '/blob/main/LICENSE'}>{copy.license}</a>
+      </div>
+    </footer>
   </body>
 </html>
+
+<style>
+  footer {
+    border-block-start: 1px solid var(--hairline);
+    background: var(--sidebar);
+    font-size: 0.875rem;
+  }
+
+  footer div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 24px;
+    min-block-size: var(--header-height);
+  }
+
+  footer a {
+    padding-block: 10px;
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+
+  footer a:hover {
+    color: var(--text);
+    text-decoration: underline;
+  }
+</style>

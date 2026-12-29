@@ -1,9 +1,6 @@
 ---
-import Layout from '../layouts/Layout.astro';
+import Home from '@/components/Home.astro';
+import { defaultLocale } from '@/i18n';
 ---
 
-<Layout>
-  <main>
-    <h1>crychic.moe</h1>
-  </main>
-</Layout>
+<Home locale={defaultLocale} />

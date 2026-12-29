@@ -1,0 +1,60 @@
+---
+import { getRelativeLocaleUrl } from 'astro:i18n';
+import { locales, messages, type Locale } from '@/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = messages[locale];
+---
+
+<button type="button" class="flat" popovertarget="languages" aria-label={copy.language + ': ' + copy.languageName}>
+  {copy.languageName}
+  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+    <path d="m2 4 4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none" />
+  </svg>
+</button>
+<ul popover id="languages" aria-label={copy.language}>
+  {locales.map((lang) => (
+    <li>
+      <a
+        class="flat"
+        href={getRelativeLocaleUrl(lang)}
+        lang={lang}
+        hreflang={lang}
+        aria-current={lang === locale ? 'true' : undefined}
+      >
+        {messages[lang].languageName}
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  ul {
+    position: fixed;
+    inset: var(--header-height) var(--page-inset) auto auto;
+    margin: 0;
+    padding: 6px;
+    min-inline-size: 10rem;
+    max-block-size: calc(100dvh - var(--header-height) - 8px);
+    list-style: none;
+    background: var(--popover);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 6px);
+    box-shadow: 0 4px 14px var(--shadow);
+  }
+
+  a {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  [aria-current]::after {
+    content: '✓' / '';
+    font-weight: 700;
+  }
+</style>

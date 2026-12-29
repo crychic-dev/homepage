@@ -1,0 +1,20 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import { defaultLocale, messages, type Locale } from '@/i18n';
+import { getRelativeLocaleUrl } from 'astro:i18n';
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = defaultLocale } = Astro.props;
+const copy = messages[locale];
+---
+
+<Layout locale={locale} notFound>
+  <main class="reading-width">
+    <code>404</code>
+    <h1>{copy.notFound}</h1>
+    <a href={getRelativeLocaleUrl(locale)}>{copy.backHome}</a>
+  </main>
+</Layout>

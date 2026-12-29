@@ -1,0 +1,22 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import { messages, type Locale } from '@/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<Layout locale={locale}>
+  <main>
+    {/* P2: replace this placeholder with the approved hero. */}
+    <div class="reading-width">
+      <h1>Crychic</h1>
+      <p>{messages[locale].placeholder}</p>
+    </div>
+    {/* P3: showcase */}
+    {/* P5: downloads */}
+  </main>
+</Layout>
