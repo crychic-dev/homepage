@@ -19,6 +19,12 @@ test('the OS overrides detection and a method alone implies its platform', () =>
   assert.equal(readSelection(new URLSearchParams(), methods, null).method, 'flatpak');
 });
 
+test('maintenance links follow the channel but stay with their method', () => {
+  const url = new URL('https://crychic.moe/download/?method=homebrew#homebrew-uninstall');
+  assert.equal(selectionUrl(url, read('method=homebrew&channel=beta')).hash, '#homebrew-uninstall');
+  assert.equal(selectionUrl(url, read('method=dmg')).hash, '');
+});
+
 test('every OS, method and channel round-trips without changing other query parameters', () => {
   const url = new URL('https://crychic.moe/ja/download/?channel=stable&ref=readme');
   for (const [os, ids] of Object.entries(methods)) {

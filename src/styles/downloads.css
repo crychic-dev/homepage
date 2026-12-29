@@ -219,13 +219,37 @@ main:has(#downloads) + footer { position: static; }
 }
 #downloads summary::marker { color: var(--text-secondary); font-size: 0.8em; }
 #downloads .maintenance {
-  margin-block-start: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 20px;
+  margin-block-start: 20px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--border);
   font-size: 0.875rem;
-  color: var(--text-secondary);
 }
-#downloads .maintenance details[open], #downloads .maintenance summary:hover { color: var(--text); }
-#downloads .maintenance details[open] { padding-block-end: 6px; }
-#downloads .maintenance .command-label { margin-block: 14px 4px; font-weight: 600; }
+#downloads .maintenance > p { margin-inline-end: auto; }
+@media (width < 520px) {
+  #downloads .maintenance > p { flex-basis: 100%; margin-block-end: 0; }
+}
+#downloads .maintenance > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: max(34px, var(--target));
+  text-decoration: none;
+}
+#downloads .maintenance > a:hover { text-decoration: underline; }
+#downloads .maintenance > a:has(+ :target) { color: var(--text); font-weight: 600; }
+#downloads .maintenance .close { margin-inline-start: auto; padding-inline: 8px; }
+#downloads .maintenance:not(:has(> :target)) .close,
+#downloads .maintenance > section:not(:target) { display: none; }
+#downloads .maintenance > section {
+  flex: 1 0 100%;
+  min-inline-size: 0;
+  order: 1;
+  scroll-margin-block-start: 6rem;
+}
+#downloads .maintenance .command-label { margin: 14px 0 4px; font-weight: 600; color: var(--text); }
 #downloads ol {
   list-style: none;
   counter-reset: step;
@@ -329,7 +353,9 @@ main:has(#downloads) + footer { position: static; }
 }
 
 /* Static HTML cannot check the mobile feeds. Offer the published repository only. */
-#downloads:not(.enhanced):not(:has(#channel [value="canary"]:checked)) [data-mobile-source],
+#downloads [data-mobile-source][hidden] ~ *,
+#downloads .notice:not([hidden]) ~ [data-artifact] ~ *,
+#downloads:not(.enhanced):not(:has(#channel [value="canary"]:checked)) :is([data-mobile-source], [data-mobile-source] ~ *),
 #downloads:has(#channel [value="canary"]:checked) .mobile-hint,
 #downloads:not(.enhanced) .qr { display: none; }
 
@@ -358,5 +384,8 @@ main:has(#downloads) + footer { position: static; }
     border: none;
     margin-inline-start: auto;
   }
-  #downloads .qr summary { display: none; }
+  @supports selector(details::details-content) {
+    #downloads .qr summary { display: none; }
+    #downloads .qr::details-content { content-visibility: visible; }
+  }
 }

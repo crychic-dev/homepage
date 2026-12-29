@@ -4,7 +4,6 @@ import { messages, type Locale } from '@/i18n';
 import { installCatalog, type InstallMethod } from '@/lib/downloads/server/catalog';
 import { channels, type Platform } from '@/lib/downloads/types';
 import Guide from './downloads/Guide.astro';
-import Maintenance from './downloads/Maintenance.astro';
 import PlatformIcon from './downloads/PlatformIcon.astro';
 import '@/styles/downloads.css';
 
@@ -69,13 +68,6 @@ const names = {
             <article id={id} aria-labelledby={id + '-title'}>
               <h3 id={id + '-title'}>{names[id]}</h3>
               <Guide variants={catalogs.map((catalog) => catalog[platform][index])} locale={locale} />
-              {(platform === 'android' || platform === 'ios') && (
-                <aside>
-                  <p>{copy.install.singleChannel} {platform === 'android' ? copy.install.olderBuild : copy.install.refresh}</p>
-                  {platform === 'ios' && <details><summary>{copy.install.limits}</summary><p>{copy.install.appIds}</p></details>}
-                </aside>
-              )}
-              <Maintenance id={id} locale={locale} />
             </article>
           ))}
         </div>

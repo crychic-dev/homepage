@@ -5,6 +5,8 @@ import { channels } from '@/lib/downloads/types';
 import Artifact from './Artifact.astro';
 import Choice from './Choice.astro';
 import Command from './Command.astro';
+import Maintenance from './Maintenance.astro';
+import Reference from './Reference.astro';
 
 interface Props {
   locale: Locale;
@@ -20,6 +22,8 @@ const command = (key: Keys<InstallMethod>) => variants.map((item) => {
   if (!('commands' in item) || !(key in item.commands)) throw new Error(item.id + ': missing ' + key);
   return (item.commands as Record<string, string>)[key];
 });
+const android = method.id === 'fdroid' || method.id === 'apk';
+const ios = method.id === 'altstore' || method.id === 'sidestore' || method.id === 'ipa';
 const standalone = method.id === 'debian' || method.id === 'arch';
 const repoSteps = 'commands' in method && 'repository' in method.commands;
 const group = standalone || (repoSteps && 'releases' in method) ? method.id : undefined;
@@ -35,10 +39,6 @@ const group = standalone || (repoSteps && 'releases' in method) ? method.id : un
     <p>{copy.flatpak}</p>
     <h4>{copy.terminal}</h4>
     <Command text={command('install')} label={copy.copy} />
-    <details>
-      <summary>{copy.sourceUrl}</summary>
-      <Command text={sources.map((source) => source.manualUrl)} label={copy.copy} />
-    </details>
   </>
 )}
 
@@ -129,13 +129,6 @@ const group = standalone || (repoSteps && 'releases' in method) ? method.id : un
         </Choice>
       ))}
     </div>
-    <details>
-      <summary>{copy.cache}</summary>
-      <p>{copy.trustCache}</p>
-      <Command text={method.commands.cache} label={copy.copy} />
-      <p>{copy.buildOptions}</p>
-      <Command text={method.commands.cacheOptions} label={copy.copy} />
-    </details>
   </>
 )}
 
@@ -196,9 +189,16 @@ const group = standalone || (repoSteps && 'releases' in method) ? method.id : un
         </details>
       )}
     </div>
-    <details>
-      <summary>{copy.manual}</summary>
-      <p>{copy.sourceUrl}</p>
+  </div>
+)}
+{(method.id === 'apk' || method.id === 'ipa') && <p>{copy[method.id]}</p>}
+
+{(android || ios) && (
+  <aside>{copy.singleChannel} {android ? copy.olderBuild : copy.refresh}</aside>
+)}
+<Maintenance id={method.id} locale={locale}>
+  {sources.length > 0 && (
+    <Reference id={method.id + '-source'} label={method.id === 'flatpak' ? copy.sourceUrl : copy.manual}>
       <Command text={sources.map((source) => source.manualUrl)} label={copy.copy} />
       {method.id === 'fdroid' && (
         <>
@@ -206,7 +206,15 @@ const group = standalone || (repoSteps && 'releases' in method) ? method.id : un
           <Command text={method.source.fingerprint} label={copy.copy} />
         </>
       )}
-    </details>
-  </div>
-)}
-{(method.id === 'apk' || method.id === 'ipa') && <p>{copy[method.id]}</p>}
+    </Reference>
+  )}
+  {method.id === 'nixos' && (
+    <Reference id="nixos-cache" label={copy.cache}>
+      <p>{copy.trustCache}</p>
+      <Command text={method.commands.cache} label={copy.copy} />
+      <p>{copy.buildOptions}</p>
+      <Command text={method.commands.cacheOptions} label={copy.copy} />
+    </Reference>
+  )}
+  {ios && <Reference id={method.id + '-limits'} label={copy.limits}><p>{copy.appIds}</p></Reference>}
+</Maintenance>

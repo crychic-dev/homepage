@@ -1,0 +1,11 @@
+---
+interface Props {
+  id: string;
+  label: string;
+}
+
+const { id, label } = Astro.props;
+---
+
+<a href={'#' + id} id={id + '-link'}>{label}</a>
+<section id={id} aria-labelledby={id + '-link'} tabindex="-1"><slot /></section>

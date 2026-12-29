@@ -33,6 +33,7 @@ export default {
     repository: '套件來源',
     arch: '處理器架構',
     choose: '選擇架構',
+    close: '關閉',
     copy: '複製',
     fromFolder: '在下載資料夾執行',
     releases: '前往 GitHub Releases',

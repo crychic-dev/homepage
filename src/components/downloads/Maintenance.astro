@@ -3,6 +3,7 @@ import { messages, type Locale } from '@/i18n';
 import { homebrewCask, type InstallMethod } from '@/lib/downloads/server/catalog';
 import { channels } from '@/lib/downloads/types';
 import Command from './Command.astro';
+import Reference from './Reference.astro';
 
 interface Props {
   locale: Locale;
@@ -10,11 +11,11 @@ interface Props {
 }
 
 type Step = string | { command: string | string[]; label?: string };
-type Guide = { update: Step[]; uninstall: Step[] };
+type Guide = { summary?: string; updateLabel?: string; update?: Step[]; uninstall: Step[] };
 
 const { id, locale } = Astro.props;
 const copy = messages[locale].install;
-const automatic = [copy.selfUpdating, copy.channelPath];
+const automatic = { summary: copy.selfUpdating, updateLabel: messages[locale].channel, update: [copy.channelPath] };
 const flake = { label: 'flake.nix', command: 'nix flake update crychic' };
 const nixRemoval = [copy.removeNix];
 const androidRemoval = [copy.removeAndroid];
@@ -25,9 +26,10 @@ const guides: Record<Props['id'], Guide> = {
     update: [copy.softwareUpdate, { command: 'flatpak update --user moe.crychic.crychic' }],
     uninstall: [{ command: 'flatpak uninstall --user moe.crychic.crychic' }],
   },
-  appimage: { update: automatic, uninstall: [copy.removeImage] },
+  appimage: { ...automatic, uninstall: [copy.removeImage] },
   debian: {
-    update: [...automatic, { label: 'APT', command: 'sudo apt update\nsudo apt install --only-upgrade crychic' }],
+    summary: copy.selfUpdating,
+    update: [copy.channelPath, { label: 'APT', command: 'sudo apt update\nsudo apt install --only-upgrade crychic' }],
     uninstall: [
       { command: 'sudo apt remove crychic' },
       { label: copy.removeApt, command: 'sudo rm /etc/apt/sources.list.d/crychic.sources /etc/apt/keyrings/crychic.gpg' },
@@ -63,7 +65,7 @@ const guides: Record<Props['id'], Guide> = {
     uninstall: nixRemoval,
   },
   gentoo: {
-    update: [copy.repeatFile],
+    summary: copy.repeatFile,
     uninstall: [{ command: 'sudo emerge --deselect net-im/crychic-bin && sudo emerge --depclean net-im/crychic-bin' }],
   },
   void: {
@@ -77,34 +79,47 @@ const guides: Record<Props['id'], Guide> = {
     update: [{ command: 'sudo slackpkg update\nsudo slackpkg upgrade crychic' }, copy.repeatFile],
     uninstall: [{ command: 'sudo removepkg crychic' }, copy.removeSlack],
   },
-  tarball: { update: [copy.tarball], uninstall: [copy.removeFolder] },
-  dmg: { update: automatic, uninstall: [copy.removeMac] },
+  tarball: { summary: copy.tarball, uninstall: [copy.removeFolder] },
+  dmg: { ...automatic, uninstall: [copy.removeMac] },
   homebrew: {
-    update: [...automatic, { label: 'Homebrew', command: channels.map((channel) => 'brew upgrade --cask --greedy ' + homebrewCask(channel)) }],
+    summary: copy.selfUpdating,
+    update: [copy.channelPath, { label: 'Homebrew', command: channels.map((channel) => 'brew upgrade --cask --greedy ' + homebrewCask(channel)) }],
     uninstall: [{ command: channels.map((channel) => 'brew uninstall --cask ' + homebrewCask(channel)) }],
   },
   'nix-darwin': { update: [flake, copy.rebuild, copy.updateCask], uninstall: nixRemoval },
-  setup: { update: automatic, uninstall: [copy.removeWindows] },
+  setup: { ...automatic, uninstall: [copy.removeWindows] },
   scoop: { update: [{ command: 'scoop update crychic' }], uninstall: [{ command: 'scoop uninstall crychic' }] },
-  fdroid: { update: [store('F-Droid')], uninstall: androidRemoval },
-  apk: { update: [copy.updateApk], uninstall: androidRemoval },
-  altstore: { update: [store('AltStore Classic')], uninstall: iosRemoval },
-  sidestore: { update: [store('SideStore')], uninstall: iosRemoval },
-  ipa: { update: [copy.updateIpa], uninstall: iosRemoval },
+  fdroid: { summary: store('F-Droid'), uninstall: androidRemoval },
+  apk: { summary: copy.updateApk, uninstall: androidRemoval },
+  altstore: { summary: store('AltStore Classic'), uninstall: iosRemoval },
+  sidestore: { summary: store('SideStore'), uninstall: iosRemoval },
+  ipa: { summary: copy.updateIpa, uninstall: iosRemoval },
 };
+const guide = guides[id];
 const actions = ['update', 'uninstall'] as const;
 ---
 
-<div class="maintenance">
-  {actions.map((action) => (
-    <details name={'maintenance-' + id}>
-      <summary>{copy[action]}</summary>
-      {guides[id][action].map((step) => typeof step === 'string' ? <p>{step}</p> : (
-        <>
-          {step.label && <p class="command-label">{step.label}</p>}
-          <Command text={step.command} label={copy.copy} />
-        </>
-      ))}
-    </details>
-  ))}
+<div class="maintenance" id={id + '-links'}>
+  {guide.summary && <p>{guide.summary}</p>}
+  <slot />
+  {actions.map((action) => {
+    const steps = guide[action];
+    if (!steps) return null;
+    const label = action === 'update' ? guide.updateLabel ?? copy.update : copy.uninstall;
+    return (
+      <Reference id={id + '-' + action} label={label}>
+        {steps.map((step) => typeof step === 'string' ? <p>{step}</p> : (
+          <>
+            {step.label && <p class="command-label">{step.label}</p>}
+            <Command text={step.command} label={copy.copy} />
+          </>
+        ))}
+      </Reference>
+    );
+  })}
+  <a class="flat close" href={'#' + id + '-links'} aria-label={copy.close}>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+    </svg>
+  </a>
 </div>

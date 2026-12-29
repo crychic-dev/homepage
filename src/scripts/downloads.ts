@@ -67,31 +67,28 @@ export function setupDownloads(section: HTMLElement) {
     userAgent, platform, maxTouchPoints, clientHints: { platform: userAgentData?.platform, ...values },
   });
   const device = detect();
-  const url = new URL(location.href);
-  const state = readSelection(url.searchParams, methods, device.platform);
+  let current = new URL(location.href);
+  let state = readSelection(current.searchParams, methods, device.platform);
   const manualArch: Partial<Record<Platform, Arch>> = {};
   const cache = new Map<Channel, ReleasePayload>();
   let payload: Partial<ReleasePayload> | undefined;
   let pending: AbortController | undefined;
   let resetFeedback: number;
 
-  const qr = section.querySelector<HTMLDetailsElement>('.qr')!;
-  const desktop = matchMedia('(min-width: 700px)');
-  qr.open = desktop.matches;
-  desktop.onchange = () => { qr.open = desktop.matches; };
   function updateQR() {
+    if (state.method !== 'fdroid') return;
+    const qr = section.querySelector<HTMLDetailsElement>('.qr')!;
     const template = qr.querySelector<HTMLTemplateElement>('[data-qr=' + state.channel + ']');
     qr.hidden = !template || payload?.android?.status !== 'available';
-    if (qr.hidden || !qr.open || state.method !== 'fdroid' || !template?.content.firstChild) return;
-    const image = template.content.querySelector('img')!;
+    const image = template?.content.querySelector('img');
+    if (qr.hidden || !image) return;
     image.onerror = () => {
-      template.remove();
+      template?.remove();
       image.remove();
       updateQR();
     };
-    qr.append(template.content);
+    qr.append(image);
   }
-  qr.ontoggle = updateQR;
 
   function render() {
     const { os, method, channel } = state;
@@ -111,8 +108,7 @@ export function setupDownloads(section: HTMLElement) {
 
     if (source) source.hidden = !available && !(failed && channel === 'canary');
     updateQR();
-    const fileOption = artifact?.closest('.path');
-    (fileOption ?? article).prepend(notice);
+    (artifact?.parentElement ?? article).prepend(notice);
     section.toggleAttribute('data-pending', loading);
     notice.hidden = !failed && !missing && !(loading && (mobile || artifact));
     retry.hidden = !failed;
@@ -138,7 +134,9 @@ export function setupDownloads(section: HTMLElement) {
       panel.hidden = panel.id !== os;
       for (const article of panel.querySelectorAll('article')) article.hidden = article.id !== method;
     }
-    const current = selectionUrl(url, state);
+    current = selectionUrl(new URL(location.href), state);
+    // replaceState leaves :target intact when a guide is hidden and revisited.
+    current.hash ||= document.getElementById(method)!.querySelector(':target')?.id ?? '';
     history.replaceState(history.state, '', current);
     for (const link of document.querySelectorAll<HTMLAnchorElement>('#languages a')) {
       link.search = current.search;
@@ -148,7 +146,7 @@ export function setupDownloads(section: HTMLElement) {
       const active = link.dataset.os ? target === os : link.dataset.method === method;
       if (active) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
-      link.href = active ? current.href : selectionUrl(url, {
+      link.href = active ? current.href : selectionUrl(current, {
         channel, os: target, method: link.dataset.method ?? methods[target][0],
       }).href;
     }
@@ -185,6 +183,11 @@ export function setupDownloads(section: HTMLElement) {
     resetFeedback = window.setTimeout(() => { feedback.textContent = ''; }, 2000);
   }
 
+  window.addEventListener('popstate', () => {
+    if (current.search === location.search) return;
+    state = readSelection(new URL(location.href).searchParams, methods, device.platform);
+    void load();
+  });
   section.classList.add('enhanced');
   section.addEventListener('click', (event) => {
     const target = event.target as Element;

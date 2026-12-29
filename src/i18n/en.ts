@@ -33,6 +33,7 @@ export default {
     repository: 'Repository',
     arch: 'Architecture',
     choose: 'Select architecture',
+    close: 'Close',
     copy: 'Copy',
     fromFolder: 'Run in the download folder',
     releases: 'Open GitHub Releases',

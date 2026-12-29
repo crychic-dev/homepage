@@ -267,25 +267,33 @@ for (const [locale, path] of Object.entries(routes)) {
     assert.equal(find('template').length, channels.length);
   });
 
-  test(path + 'download/ keeps maintenance collapsed and scoped to the installed method', () => {
+  test(path + 'download/ links maintenance guides and shows short update notes inline', () => {
     const find = elements(path + 'download/index.html');
+    const inline = ['fdroid', 'altstore', 'sidestore', 'apk', 'ipa', 'gentoo', 'tarball'];
     for (const { attrs: { id } } of find('article')) {
-      const panels = find('details', { name: 'maintenance-' + id });
-      assert.deepEqual(panels.map(({ children }) => textContent(children.find((child) => child.tagName === 'summary'))),
-        [copy.install.update, copy.install.uninstall], id);
-      for (const { attrs, children } of panels) {
-        assert.ok(!('open' in attrs));
-        assert.ok(children.some((child) => child.tagName !== 'summary' && textContent(child).trim()), id);
+      const [row] = find('div', { id: id + '-links' });
+      assert.ok(row, id);
+      const [summary] = row.children.filter((node) => node.tagName === 'p');
+      if (['appimage', 'debian', 'dmg', 'homebrew', 'setup'].includes(id)) {
+        assert.equal(textContent(summary), copy.install.selfUpdating, id);
       }
-      assert.doesNotMatch(panels[0].text, /sudo rm |uninstall |removerepo/);
+      if (inline.includes(id)) assert.ok(textContent(summary).trim(), id);
+      const actions = inline.includes(id) ? ['uninstall'] : ['update', 'uninstall'];
+      for (const action of actions) {
+        const target = id + '-' + action;
+        const [link] = find('a', { href: '#' + target });
+        const [panel] = find('section', { id: target, 'aria-labelledby': link.attrs.id, tabindex: '-1' });
+        assert.ok(panel.text.trim(), target);
+        if (action === 'update') assert.doesNotMatch(panel.text, /sudo rm |uninstall |removerepo/);
+      }
     }
-    const guide = (id) => find('details', { name: 'maintenance-' + id }).map(({ text }) => text);
-    assert.ok(guide('appimage')[0].includes(copy.install.channelPath));
-    assert.ok(guide('fdroid')[0].includes('F-Droid'));
-    assert.ok(guide('nixos')[0].includes('npins update crychic'));
-    assert.ok(guide('nix-darwin')[0].includes('nix flake update crychic'));
-    assert.ok(guide('debian')[1].includes('/etc/apt/keyrings/crychic.gpg'));
-    assert.ok(guide('arch')[1].includes('/etc/pacman.conf'));
+    const guide = (id) => find('section', { id })[0].text;
+    assert.ok(guide('appimage-update').includes(copy.install.channelPath));
+    assert.ok(find('div', { id: 'fdroid-links' })[0].text.includes('F-Droid'));
+    assert.ok(guide('nixos-update').includes('npins update crychic'));
+    assert.ok(guide('nix-darwin-update').includes('nix flake update crychic'));
+    assert.ok(guide('debian-uninstall').includes('/etc/apt/keyrings/crychic.gpg'));
+    assert.ok(guide('arch-uninstall').includes('/etc/pacman.conf'));
     for (const channel of channels) {
       const commands = find('code', { 'data-channel': channel }).map(({ text }) => text);
       assert.ok(commands.includes('sudo zypper removerepo crychic-' + channel));

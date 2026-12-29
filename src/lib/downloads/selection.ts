@@ -24,6 +24,7 @@ export function readSelection(
 
 export function selectionUrl(url: URL, { os, method, channel }: Selection) {
   const next = new URL(url);
+  if (url.searchParams.get('method') !== method) next.hash = '';
   next.searchParams.set('os', os);
   next.searchParams.set('method', method);
   next.searchParams.set('channel', channel);
