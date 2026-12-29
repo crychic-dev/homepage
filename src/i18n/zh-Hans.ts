@@ -7,7 +7,14 @@ export default {
   license: '许可证',
   title: 'Crychic | Matrix 客户端',
   description: 'Crychic 是一款原生 Matrix 客户端，支持端到端加密和本地消息搜索。',
-  placeholder: '原生 Matrix 客户端',
+  heroPrefix: '一个 Matrix 客户端，',
+  heroPhrases: [
+    '非得自带一整套 Chromium？',
+    '换个账号还得先退出？',
+    '重开就忘了我读到哪儿了？',
+  ] as const,
+  heroSubtitle: 'Crychic 是用 Go 写的原生 Matrix 客户端。',
+  getCrychic: '下载 Crychic',
   notFound: '找不到此页面',
   backHome: '返回首页',
 };

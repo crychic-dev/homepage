@@ -7,7 +7,14 @@ export default {
   license: 'ライセンス',
   title: 'Crychic | Matrix クライアント',
   description: 'Crychic はエンドツーエンド暗号化とメッセージのローカル検索に対応したネイティブ Matrix クライアントです。',
-  placeholder: 'ネイティブ Matrix クライアント',
+  heroPrefix: 'Matrix でチャットするのに、',
+  heroPhrases: [
+    'Chromium まで要る？',
+    'アカウントを切り替えるたびにログアウト？',
+    '再起動するたびに、どこまで読んだか探すの？',
+  ] as const,
+  heroSubtitle: 'Crychic は Go で書いたネイティブの Matrix クライアントです。',
+  getCrychic: 'ダウンロード',
   notFound: 'ページが見つかりません',
   backHome: 'ホームに戻る',
 };

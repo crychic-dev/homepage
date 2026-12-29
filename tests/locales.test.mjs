@@ -12,10 +12,16 @@ test('every locale has exactly the English keys and nonempty translations', () =
   for (const [locale, copy] of Object.entries(messages)) {
     assert.deepEqual(Object.keys(copy).sort(), Object.keys(messages.en).sort(), locale);
     for (const [key, value] of Object.entries(copy)) {
-      assert.ok(value.trim(), locale + ': ' + key);
+      for (const text of [value].flat()) {
+        assert.ok(text.trim(), locale + ': ' + key);
+      }
     }
   }
 });
+
+function textContent(node) {
+  return node.nodeName === '#text' ? node.value : node.childNodes?.map(textContent).join('') ?? '';
+}
 
 function elements(page) {
   const errors = [];
@@ -26,8 +32,7 @@ function elements(page) {
   function visit(node) {
     if (node.tagName) {
       const attrs = Object.fromEntries(node.attrs.map(({ name, value }) => [name, value]));
-      const text = node.childNodes.filter((child) => child.nodeName === '#text').map((child) => child.value).join('');
-      tags.push({ tag: node.tagName, attrs, text });
+      tags.push({ tag: node.tagName, attrs, text: textContent(node) });
     }
     node.childNodes?.forEach(visit);
   }
@@ -61,6 +66,24 @@ for (const [locale, path] of Object.entries(routes)) {
     for (const label of [copy.source, copy.issues, copy.license]) {
       assert.ok(find('a').some((link) => link.text === label), label);
     }
+  });
+
+  test(path + ' has a complete static hero, a stable heading name and working link targets', () => {
+    const find = elements(path + 'index.html');
+    const [heading] = find('h1');
+    const separator = locale === 'en' ? ' ' : '';
+    assert.ok(heading.text.startsWith(copy.heroPrefix));
+    assert.equal(heading.attrs['aria-label'], copy.heroPrefix + separator + copy.heroPhrases[2]);
+    const [animation] = find('span', { 'data-typewriter': '' });
+    assert.equal(animation.attrs['aria-hidden'], 'true');
+    const phrases = find('span', { class: 'phrase' });
+    assert.deepEqual(phrases.map(({ text }) => text), copy.heroPhrases);
+    assert.deepEqual(phrases.map(({ attrs }) => 'data-current' in attrs), [false, false, true]);
+    assert.equal(find('p')[0].text, copy.heroSubtitle);
+    assert.equal(find('a', { href: '#downloads' })[0].text, copy.getCrychic);
+    assert.equal(find('div', { id: 'downloads' }).length, 1);
+    const sources = find('a', { href: 'https://github.com/crychic-dev/crychic' });
+    assert.equal(sources.filter(({ text }) => text === copy.source).length, 2);
   });
 
   test(path + '404.html is localized, excluded from indexing and links home', () => {

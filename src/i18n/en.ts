@@ -7,7 +7,14 @@ export default {
   license: 'License',
   title: 'Crychic | Matrix client',
   description: 'Crychic is a native Matrix client with end-to-end encryption and local message search.',
-  placeholder: 'A native Matrix client.',
+  heroPrefix: "Your Matrix client doesn't need to",
+  heroPhrases: [
+    'ship a whole browser.',
+    'make you log out to switch accounts.',
+    'lose your place on restart.',
+  ] as const,
+  heroSubtitle: 'Crychic is a native Matrix client written in Go.',
+  getCrychic: 'Get Crychic',
   notFound: 'Page not found',
   backHome: 'Back to the homepage',
 };
