@@ -1,4 +1,5 @@
 import { parseManifest } from './manifest.ts';
+import { validVersion } from './version.ts';
 import type { AndroidDownload, Channel, DesktopDownload, IOSDownload } from './types.ts';
 import { apkURL, isIPAURL, isReleaseURL, linuxPackageKind } from './release-file.ts';
 
@@ -16,12 +17,6 @@ function positiveInteger(value: unknown): value is number {
 function validFile(file: unknown): file is Record<string, unknown> & { size: number; sha256: string } {
   return record(file) && positiveInteger(file.size) &&
     typeof file.sha256 === 'string' && /^[0-9a-f]{64}$/i.test(file.sha256);
-}
-
-function validVersion(value: unknown): value is string {
-  return typeof value === 'string' && (
-    /^\d+\.\d+\.\d+(?:-beta\.\d+)?$/.test(value) || /^canary-\d{8}\.\d{6}-[a-f0-9]{7,40}$/.test(value)
-  );
 }
 
 function validBuild(value: unknown): value is string {
