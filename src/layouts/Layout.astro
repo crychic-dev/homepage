@@ -2,6 +2,7 @@
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import Header from '@/components/Header.astro';
 import { defaultLocale, locales, messages, type Locale } from '@/i18n';
+import { repository } from '@/links';
 import '@/styles/theme.css';
 import '@/styles/global.css';
 
@@ -12,7 +13,6 @@ interface Props {
 
 const { locale, notFound = false } = Astro.props;
 const copy = messages[locale];
-const repository = 'https://github.com/crychic-dev/crychic';
 const homeUrl = (lang: Locale) => new URL(getRelativeLocaleUrl(lang), Astro.site);
 ---
 
