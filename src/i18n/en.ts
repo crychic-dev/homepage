@@ -12,9 +12,11 @@ export default {
   heroPrefix: "Your Matrix client doesn't need to",
   heroPhrases: [
     'ship a whole browser.',
-    'make you log out to switch accounts.',
+    'lag when you scroll through history.',
     'lose your place on restart.',
+    'push sticker support to the next release.',
   ] as const,
+  heroClosing: 'Try Crychic. See how Matrix should feel.',
   heroSubtitle: 'Crychic is a native Matrix client written in Go.',
   heroScreenshotAlt: 'Crychic with the room list beside an open chat and the emoji picker.',
   getCrychic: 'Get Crychic',

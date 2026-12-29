@@ -199,14 +199,15 @@ for (const [locale, path] of Object.entries(routes)) {
   test(path + ' has a complete static hero, a stable heading name and working link targets', () => {
     const find = elements(path + 'index.html');
     const [heading] = find('h1');
-    const separator = locale === 'en' ? ' ' : '';
     assert.ok(heading.text.startsWith(copy.heroPrefix));
-    assert.equal(heading.attrs['aria-label'], copy.heroPrefix + separator + copy.heroPhrases[2]);
+    assert.equal(heading.attrs['aria-label'], copy.heroClosing);
     const [animation] = find('span', { 'data-typewriter': '' });
     assert.equal(animation.attrs['aria-hidden'], 'true');
+    const stages = find('span', { class: 'stage' });
+    assert.equal(stages.length, 2);
     const phrases = find('span', { class: 'phrase' });
-    assert.deepEqual(phrases.map(({ text }) => text), copy.heroPhrases);
-    assert.deepEqual(phrases.map(({ attrs }) => 'data-current' in attrs), [false, false, true]);
+    assert.deepEqual(phrases.map(({ text }) => text), [...copy.heroPhrases, copy.heroClosing]);
+    assert.deepEqual(phrases.map(({ attrs }) => 'data-current' in attrs), [false, false, false, false, true]);
     assert.equal(find('p')[0].text, copy.heroSubtitle);
     assert.equal(find('a', { class: 'flat suggested-action', href: path + 'download/' })[0].text, copy.getCrychic);
     assert.equal(find('section', { id: 'downloads' }).length, 0);

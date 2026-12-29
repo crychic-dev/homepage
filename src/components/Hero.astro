@@ -9,21 +9,28 @@ interface Props {
 
 const { locale } = Astro.props;
 const copy = messages[locale];
-const finalPhrase = copy.heroPhrases[2];
-const heading = copy.heroPrefix + (locale === 'en' ? ' ' : '') + finalPhrase;
 ---
 
 <main>
   <div class="hero">
     <div class="copy">
-      <h1 aria-label={heading}>
-        <span aria-hidden="true">{copy.heroPrefix}</span>
-        <span class="phrases" data-typewriter aria-hidden="true">
-          {copy.heroPhrases.map((phrase) => (
-            <span class="phrase" data-current={phrase === finalPhrase || undefined}>
-              <span>{phrase}</span>
+      <h1 aria-label={copy.heroClosing}>
+        <span class="stages" data-typewriter aria-hidden="true">
+          <span class="stage">
+            <span class="prefix">{copy.heroPrefix}</span>
+            <span class="phrases">
+              {copy.heroPhrases.map((phrase) => (
+                <span class="phrase">
+                  <span>{phrase}</span>
+                </span>
+              ))}
             </span>
-          ))}
+          </span>
+          <span class="stage">
+            <span class="phrase" data-current>
+              <span>{copy.heroClosing}</span>
+            </span>
+          </span>
         </span>
       </h1>
       <p>{copy.heroSubtitle}</p>
@@ -116,7 +123,22 @@ const heading = copy.heroPrefix + (locale === 'en' ? ' ' : '') + finalPhrase;
     font-size: clamp(1.625rem, 7.1cqi, 2.5rem);
   }
 
-  /* All three endings share a grid cell, sized by the tallest wrapped line. */
+  /* Both stages share a grid cell so switching to the closing line never shifts layout. */
+  .stages {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .stage {
+    grid-area: 1 / 1;
+  }
+
+  .prefix {
+    display: block;
+  }
+
+  /* All endings share a grid cell, sized by the tallest wrapped line. */
   .phrases {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -127,7 +149,7 @@ const heading = copy.heroPrefix + (locale === 'en' ? ' ' : '') + finalPhrase;
     grid-area: 1 / 1;
   }
 
-  .phrase:not([data-current]), .phrase::after {
+  .stage:not(:has([data-current])), .phrase:not([data-current]), .phrase::after {
     visibility: hidden;
   }
 

@@ -16,14 +16,15 @@ test('mixed scripts change pace within a phrase and hold only at its end', () =>
   assert.deepEqual(delays, [45, 45, 45, 80, 80, 80, 80, 1600]);
 });
 
-for (const [locale, { heroPhrases }] of Object.entries(messages)) {
-  test(locale + ' plays each complete ending once in order and stops on the third', () => {
-    assert.equal(heroPhrases.length, 3);
-    assert.equal(new Set(heroPhrases).size, 3);
-    const frames = [...typingFrames(heroPhrases, locale)];
+for (const [locale, { heroPhrases, heroClosing }] of Object.entries(messages)) {
+  test(locale + ' plays each complete phrase once in order and stops on the closing line', () => {
+    const sequence = [...heroPhrases, heroClosing];
+    assert.equal(heroPhrases.length, 4);
+    assert.equal(new Set(sequence).size, 5);
+    const frames = [...typingFrames(sequence, locale)];
     const completed = frames.filter(({ delay }) => delay === 1600);
-    assert.deepEqual(completed.map(({ row, end }) => [row, heroPhrases[row].slice(0, end)]),
-      heroPhrases.map((phrase, row) => [row, phrase]));
-    assert.equal(frames.at(-1), completed[2]);
+    assert.deepEqual(completed.map(({ row, end }) => [row, sequence[row].slice(0, end)]),
+      sequence.map((phrase, row) => [row, phrase]));
+    assert.equal(frames.at(-1), completed.at(-1));
   });
 }

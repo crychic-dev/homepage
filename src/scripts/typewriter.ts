@@ -2,7 +2,7 @@ const holdMs = 1600;
 const latinMs = 45;
 const cjkMs = 80;
 
-const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}！？、。]/u;
+const cjk = /[\p{sc=Han}\p{sc=Hira}\p{sc=Kana}！？、，。]/u;
 
 export function* typingFrames(phrases: readonly string[], locale: string) {
   const segmenter = new Intl.Segmenter(locale);
@@ -19,7 +19,7 @@ export function playTypewriter(container: HTMLElement) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   if (reduced.matches || !Intl.Segmenter) return;
 
-  const rows = Array.from(container.children);
+  const rows = [...container.querySelectorAll('.phrase')];
   const phrases = rows.map((row) => row.textContent);
   const frames = typingFrames(phrases, document.documentElement.lang);
   const last = rows.length - 1;

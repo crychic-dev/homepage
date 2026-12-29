@@ -12,9 +12,11 @@ export default {
   heroPrefix: '用 Matrix 聊天，',
   heroPhrases: [
     '需要再裝一套 Chromium？',
-    '換個帳號還得先登出？',
+    '捲動歷史訊息都卡到爆？',
     '重開就得自己找上次讀到哪裡？',
+    '貼圖支援永遠在下一個版本？',
   ] as const,
+  heroClosing: '試試 Crychic，Matrix 本該如此順手。',
   heroSubtitle: 'Crychic 是用 Go 寫的原生 Matrix 用戶端。',
   heroScreenshotAlt: 'Crychic 的房間清單和聊天視窗，表情符號選單已展開。',
   getCrychic: '下載 Crychic',

@@ -12,9 +12,11 @@ export default {
   heroPrefix: '一个 Matrix 客户端，',
   heroPhrases: [
     '非得自带一整套 Chromium？',
-    '换个账号还得先退出？',
+    '滚动历史都卡到爆？',
     '重开就忘了我读到哪儿了？',
+    '表情包支持永远在下一个版本？',
   ] as const,
+  heroClosing: '试试 Crychic，Matrix 本该如此顺手。',
   heroSubtitle: 'Crychic 是用 Go 写的原生 Matrix 客户端。',
   heroScreenshotAlt: 'Crychic 的房间列表和聊天窗口，表情选择器已展开。',
   getCrychic: '下载 Crychic',

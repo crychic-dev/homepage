@@ -4,7 +4,7 @@ import zhHant from './zh-Hant.ts';
 import ja from './ja.ts';
 
 type Catalog = Omit<typeof en, 'heroPhrases'> & {
-  heroPhrases: readonly [string, string, string];
+  heroPhrases: readonly [string, string, string, string];
 };
 
 export const defaultLocale = 'en';

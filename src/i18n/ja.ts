@@ -12,9 +12,11 @@ export default {
   heroPrefix: 'Matrix でチャットするのに、',
   heroPhrases: [
     'Chromium まで要る？',
-    'アカウントを切り替えるたびにログアウト？',
+    '履歴をスクロールするだけでカクつくの？',
     '再起動するたびに、どこまで読んだか探すの？',
+    'スタンプ対応はずっと次のバージョン？',
   ] as const,
+  heroClosing: 'Crychic を試してみよう。Matrix はもっと快適になる。',
   heroSubtitle: 'Crychic は Go で書いたネイティブの Matrix クライアントです。',
   heroScreenshotAlt: 'Crychic のルーム一覧とチャット画面。絵文字の一覧が開いています。',
   getCrychic: 'ダウンロード',
