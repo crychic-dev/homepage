@@ -1,28 +1,10 @@
-import { parseManifest } from './manifest.ts';
+import { record, positiveInteger, validFile, validBuild } from './manifest.ts';
 import { validVersion } from './version.ts';
-import type { AndroidDownload, Channel, DesktopDownload, IOSDownload } from './types.ts';
-import { apkURL, isIPAURL, isReleaseURL, linuxPackageKind } from './release-file.ts';
+import type { AndroidDownload, Channel, DesktopDownload, DesktopSource, IOSDownload } from './types.ts';
+import { apkURL, isIPAURL, isReleaseURL, linuxPackageKind, packageSource } from './release-file.ts';
 
 const appID = 'moe.crychic.app';
 const maxAndroidVersionCode = 2_100_000_000;
-
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function positiveInteger(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
-}
-
-function validFile(file: unknown): file is Record<string, unknown> & { size: number; sha256: string } {
-  return record(file) && positiveInteger(file.size) &&
-    typeof file.sha256 === 'string' && /^[0-9a-f]{64}$/i.test(file.sha256);
-}
-
-function validBuild(value: unknown): value is string {
-  return typeof value === 'string' && /^\d+(?:\.\d+){0,2}$/.test(value) &&
-    value.split('.').every((part) => Number.isSafeInteger(Number(part))) && /[1-9]/.test(value);
-}
 
 // Build segments are unpadded: 2026.1227.100000 follows 2026.1227.92220.
 function newer(build: string, previous: string) {
@@ -34,52 +16,43 @@ function newer(build: string, previous: string) {
   return false;
 }
 
-function desktopFile(target: string, file: unknown, version: string, build: string): DesktopDownload | null {
-  if (!validFile(file) || typeof file.url !== 'string' || !isReleaseURL(file.url)) return null;
-  const { kind, url, size, sha256 } = file;
+function desktopFile(channel: Channel, source: DesktopSource, file: unknown, version: string, build: string): DesktopDownload | null {
+  if (!validFile(file) || typeof file.url !== 'string') return null;
+  const { target, kind, url, size, sha256 } = file;
   const artifact = { version, build, url, size, sha256 };
-  switch (target) {
-    case 'linux_x64':
-    case 'linux_arm64': {
-      const expected = linuxPackageKind(url);
-      if (expected && kind === expected) {
-        return { ...artifact, platform: 'linux', arch: target === 'linux_x64' ? 'x64' : 'arm64', kind: expected };
-      }
-      break;
-    }
-    case 'windows_x64':
-    case 'windows_arm64':
-      if ((kind === 'setup' || kind === 'exe') && url.endsWith('.exe')) {
-        return { ...artifact, platform: 'windows', arch: target === 'windows_x64' ? 'x64' : 'arm64', kind: 'setup' };
-      }
-      break;
-    case 'macos_arm64':
-      if (kind === 'dmg' && url.endsWith('.dmg')) {
-        return { ...artifact, platform: 'macos', arch: 'arm64', kind };
-      }
+  if (target === 'linux_x64' || target === 'linux_arm64' || target === 'linux_any') {
+    const expected = linuxPackageKind(url, channel);
+    if (!expected || expected !== kind || packageSource(expected) !== source) return null;
+    if (expected === 'ebuild') return channel === 'stable' && target === 'linux_any'
+      ? { ...artifact, platform: 'linux', arch: 'any', kind: expected } : null;
+    if (expected === 'txz') return target === 'linux_x64'
+      ? { ...artifact, platform: 'linux', arch: 'x64', kind: expected } : null;
+    if (target === 'linux_any') return null;
+    return { ...artifact, platform: 'linux', arch: target === 'linux_x64' ? 'x64' : 'arm64', kind: expected };
+  }
+  if (source !== 'desktop' || !isReleaseURL(url)) return null;
+  if ((target === 'windows_x64' || target === 'windows_arm64') && kind === 'setup' && url.endsWith('.exe')) {
+    return { ...artifact, platform: 'windows', arch: target === 'windows_x64' ? 'x64' : 'arm64', kind };
+  }
+  if (target === 'macos_arm64' && kind === 'dmg' && url.endsWith('.dmg')) {
+    return { ...artifact, platform: 'macos', arch: 'arm64', kind };
   }
   return null;
 }
 
-export function parseDesktop(channel: Channel, body: string): DesktopDownload[] {
-  const latest = new Map<string, DesktopDownload>();
-  for (const release of parseManifest(body) ?? []) {
-    const { build, version, targets, channel: destination = 'stable' } = release;
-    // Promotions change the destination channel, not the version or package URLs.
-    if (destination !== channel) continue;
-    if (!validVersion(version) || !validBuild(build) || !record(targets)) continue;
-    for (const [target, files] of Object.entries(targets)) {
-      if (!Array.isArray(files)) continue;
-      for (const file of files) {
-        const download = desktopFile(target, file, version, build);
-        if (!download) continue;
-        const key = target + ':' + download.kind;
-        const previous = latest.get(key);
-        if (!previous || newer(build, previous.build)) latest.set(key, download);
-      }
-    }
+export function parseDesktop(channel: Channel, body: string, source: DesktopSource = 'desktop'): DesktopDownload[] {
+  const manifest: unknown = JSON.parse(body);
+  if (!record(manifest) || manifest.format !== 1 || manifest.channel !== channel) return [];
+  const { build, version, files } = manifest;
+  if (!validVersion(version) || !validBuild(build) || !Array.isArray(files)) return [];
+  const downloads: DesktopDownload[] = [];
+  for (const file of files) {
+    const download = desktopFile(channel, source, file, version, build);
+    if (!download) continue;
+    if (downloads.some((item) => item.kind === download.kind && item.arch === download.arch)) return [];
+    downloads.push(download);
   }
-  return [...latest.values()];
+  return downloads;
 }
 
 export function parseAndroid(channel: Channel, body: string): AndroidDownload[] {

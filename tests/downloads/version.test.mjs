@@ -29,7 +29,7 @@ for (const [locale, date] of Object.entries(dates)) {
 }
 
 test('a Canary promoted to Beta keeps its original date and short commit', () => {
-  const promoted = fixture('canary.yaml').replaceAll('channel: canary', 'channel: beta');
+  const promoted = JSON.stringify({ ...JSON.parse(fixture('canary.json')), channel: 'beta' });
   const [file] = parseDesktop('beta', promoted);
   assert.deepEqual(formatVersion(file.version, 'en'), ['Dec 29, 2026', '771f902']);
   assert.deepEqual(formatVersion(file.version + '11b79b5c85aa08f4720063032f999d476', 'en'), ['Dec 29, 2026', '771f902']);

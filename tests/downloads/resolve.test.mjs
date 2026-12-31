@@ -1,20 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fetchReleases, resolveReleases } from '../../src/lib/downloads/resolve.ts';
+import { fetchDownloads } from '../../src/lib/downloads/resolve.ts';
 import { feedUrls } from '../../src/lib/downloads/urls.ts';
 import { fixture } from './fixtures.mjs';
 
-const canary = {
-  desktop: { status: 200, body: fixture('canary.yaml') },
-  android: { status: 200, body: fixture('index-v2.json') },
-  ios: { status: 200, body: fixture('altstore.json') },
-};
+const base = 'https://updates.crychic.moe/';
+const signal = new AbortController().signal;
 
-test('channel endpoints follow the desktop, F-Droid and AltStore publishers', () => {
-  const base = 'https://updates.crychic.moe/';
+test('channel endpoints follow each independent publisher', () => {
   for (const channel of ['stable', 'beta', 'canary']) {
     assert.deepEqual(feedUrls(channel), {
-      desktop: base + (channel === 'stable' ? 'release' : channel) + '.yaml',
+      desktop: base + 'downloads/' + channel + '.json',
+      rpm: base + 'rpm/' + channel + '/downloads.json',
+      xbps: base + 'xbps/' + channel + '/downloads.json',
+      slackware: base + 'slackware/' + channel + '/downloads.json',
       android: base + 'fdroid/' + channel + '/repo/index-v2.json',
       ios: base + 'altstore/' + channel + '.json',
     });
@@ -22,103 +21,63 @@ test('channel endpoints follow the desktop, F-Droid and AltStore publishers', ()
   assert.throws(() => feedUrls('../other'), RangeError);
 });
 
-test('a normalized channel payload exposes only selected files and survives a JSON round trip', () => {
-  const payload = resolveReleases('canary', canary);
-  assert.equal(payload.channel, 'canary');
-  assert.deepEqual(JSON.parse(JSON.stringify(payload)), payload);
-  for (const [source, count] of Object.entries({ desktop: 4, android: 1, ios: 1 })) {
-    assert.equal(payload[source].status, 'available');
-    assert.equal(payload[source].downloads.length, count);
-  }
-  assert.doesNotMatch(JSON.stringify(payload), /notes|published|bundleIdentifier|manifest|nativecode/);
-});
-
-test('unpublished mobile channels leave desktop downloads available', () => {
-  const missing = { status: 404, body: 'not found' };
-  for (const channel of ['stable', 'beta']) {
-    const body = fixture(channel === 'stable' ? 'release.yaml' : 'beta.yaml');
-    const payload = resolveReleases(channel, { desktop: { status: 200, body }, android: missing, ios: missing });
-    assert.equal(payload.desktop.status, 'available');
-    assert.equal(payload.desktop.downloads[0].version, channel === 'stable' ? '0.1.1' : '0.1.0-beta.3');
-    assert.deepEqual(payload.android, { status: 'unavailable' });
-    assert.deepEqual(payload.ios, { status: 'unavailable' });
-  }
-});
-
-test('404, network failures, 5xx and malformed data only affect their own source', () => {
-  const healthy = resolveReleases('canary', canary);
-  for (const source of Object.keys(canary)) {
-    for (const response of [null, { status: 404 }, { status: 503 }, { status: 200 },
-      { status: 200, body: 'not: [valid' }, { status: 200, body: '{}' },
-    ]) {
-      const payload = resolveReleases('canary', { ...canary, [source]: response });
-      const status = response?.status === 404 ? 'unavailable' : 'error';
-      assert.deepEqual(payload, { ...healthy, [source]: { status } });
-    }
-  }
-});
-
-test('YAML aliases cannot expand into the desktop feed', () => {
-  const body = canary.desktop.body + 'extra: &ref [1, 2]\nagain: *ref\n';
-  const payload = resolveReleases('canary', { ...canary, desktop: { status: 200, body } });
-  assert.deepEqual(payload.desktop, { status: 'error' });
-  assert.equal(payload.android.status, 'available');
-});
-
-test('a desktop 404 leaves both mobile sources available', () => {
-  const result = resolveReleases('canary', { ...canary, desktop: { status: 404 } });
-  assert.deepEqual(result.desktop, { status: 'unavailable' });
-  assert.equal(result.android.status, 'available');
-  assert.equal(result.ios.status, 'available');
-});
-
-test('direct requests run together, forbid redirects and distinguish HTTP errors from unpublished feeds', async (t) => {
+test('only fetch the selected source and forbid redirects', async (t) => {
   const urls = feedUrls('canary');
-  const requests = new Map();
-  t.mock.method(globalThis, 'fetch', (url, init) => {
-    const { promise, resolve, reject } = Promise.withResolvers();
-    requests.set(url, { resolve, reject, init });
-    return promise;
+  const responses = { desktop: 'canary.json', android: 'index-v2.json', ios: 'altstore.json' };
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    requests.push(url);
+    assert.equal(init.redirect, 'error');
+    const source = Object.keys(urls).find((name) => urls[name] === url);
+    return new Response(fixture(responses[source]));
   });
-  const { promise: first, resolve: firstSource } = Promise.withResolvers();
-  const pending = fetchReleases('canary', new AbortController().signal, firstSource);
-  assert.deepEqual([...requests.keys()].sort(), Object.values(urls).sort());
-  for (const { init } of requests.values()) assert.equal(init.redirect, 'error');
-  requests.get(urls.desktop).resolve(new Response('', { status: 404 }));
-  assert.deepEqual(await first, { desktop: { status: 'unavailable' } });
-  requests.get(urls.android).reject(new TypeError('Failed to fetch'));
-  requests.get(urls.ios).resolve(new Response(canary.ios.body));
-  const result = await pending;
-  assert.deepEqual(result.desktop, { status: 'unavailable' });
-  assert.deepEqual(result.android, { status: 'error' });
-  assert.equal(result.ios.status, 'available');
+  for (const source of Object.keys(responses)) {
+    const result = await fetchDownloads('canary', source, signal);
+    assert.deepEqual(requests.splice(0), [urls[source]]);
+    assert.equal(result.status, 'available');
+    assert.equal(result.downloads.length, source === 'desktop' ? 4 : 1);
+    assert.doesNotMatch(JSON.stringify(result), /notes|published|bundleIdentifier|manifest|nativecode/);
+  }
 });
 
-test('timeouts are source-local and switching channel cancels every remaining request', { timeout: 2000 }, async (t) => {
-  const deadlines = [];
+test('a partial Beta release offers only its published Windows installer', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(fixture('beta.json')));
+  const result = await fetchDownloads('beta', 'desktop', signal);
+  assert.equal(result.status, 'available');
+  assert.deepEqual(result.downloads.map(({ platform, kind, version }) => [platform, kind, version]), [
+    ['windows', 'setup', '0.1.0-beta.3'],
+  ]);
+});
+
+test('only a 404 means unpublished, not malformed data or a transport failure', async (t) => {
+  let response;
+  t.mock.method(globalThis, 'fetch', async () => {
+    if (!response) throw new TypeError('offline');
+    return response;
+  });
+  for (const source of Object.keys(feedUrls('stable'))) {
+    for (response of [null, new Response('', { status: 503 }), new Response('{'), new Response('{}')]) {
+      assert.deepEqual(await fetchDownloads('stable', source, signal), { status: 'error' });
+    }
+    response = new Response('', { status: 404 });
+    assert.deepEqual(await fetchDownloads('stable', source, signal), { status: 'unavailable' });
+  }
+});
+
+test('switches and deadlines cancel in-flight downloads', { timeout: 2000 }, async (t) => {
+  const timeout = new AbortController();
   t.mock.method(AbortSignal, 'timeout', (ms) => {
     assert.ok(ms > 0 && ms <= 8000);
-    const deadline = new AbortController();
-    deadlines.push(deadline);
-    return deadline.signal;
+    return timeout.signal;
   });
   t.mock.method(globalThis, 'fetch', (url, { signal }) => new Promise((resolve, reject) => {
     signal.addEventListener('abort', () => reject(signal.reason));
-    if (url.endsWith('.yaml')) resolve(new Response(canary.desktop.body));
-    if (url.endsWith('canary.json')) resolve(new Response(canary.ios.body));
   }));
-  const pending = fetchReleases('canary', new AbortController().signal);
-  assert.equal(deadlines.length, 3);
-  deadlines[1].abort();
-  const partial = await pending;
-  assert.equal(partial.desktop.status, 'available');
-  assert.equal(partial.android.status, 'error');
-  assert.equal(partial.ios.status, 'available');
-
   const controller = new AbortController();
-  const switched = fetchReleases('stable', controller.signal);
+  const switched = fetchDownloads('stable', 'rpm', controller.signal);
   controller.abort();
-  const result = await switched;
-  assert.equal(result.android.status, 'error');
-  assert.equal(result.ios.status, 'error');
+  assert.deepEqual(await switched, { status: 'error' });
+  const pending = fetchDownloads('beta', 'xbps', signal);
+  timeout.abort();
+  assert.deepEqual(await pending, { status: 'error' });
 });

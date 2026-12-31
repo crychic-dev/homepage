@@ -14,7 +14,6 @@ interface Method<System extends Platform> {
   commands?: Record<string, string>;
   configFile?: string;
   source?: { openUrl: string; manualUrl: string; qrUrl?: string; fingerprint?: string };
-  releases?: { url: string; channels: readonly Channel[]; filenamePattern: string; commandTemplate: string };
 }
 
 type Catalog = { [System in Platform]: readonly [Method<System>, ...Method<System>[]] };
@@ -23,12 +22,10 @@ const androidNotes = ['android10Arm64', 'singleChannel', 'uninstallBeforeOlderBu
 const iosNotes = ['ios15', 'appleIdSigning', 'singleChannel', 'freeAccountRefresh7Days', 'freeAccountLimits'] as const;
 const redirect = 'https://redirect.crychic.moe/';
 const fingerprint = 'CD9AB1E2DB893D4822B4419FB3426B9CA7CBFCF857F0F4CC29C202C274FFA173';
-const releases = repository + '/releases';
 const nixPackage = 'crychic.packages.${system}.crychic';
 const nixOverlay = 'crychic.overlays.default';
 const cacheUrl = 'https://crychic.cachix.org';
 const cacheKey = 'crychic.cachix.org-1:4m+TnbPI+CZ0NxH4elwl8YWX/9HdtwnvxgDVUdrw0cI=';
-const latestStable = { url: releases + '/latest', channels: ['stable'] } as const;
 
 export function homebrewCask(channel: Channel) {
   return 'crychic-dev/tap/crychic' + (channel === 'stable' ? '' : '@' + channel);
@@ -81,14 +78,14 @@ sudo pacman-key --lsign-key "$(gpg --with-colons --show-keys crychic.asc | awk -
         },
       },
       {
-        id: 'rpm-dnf', topic: 'rpm', notes: ['rhel9UseFlatpakOrAppImage', 'gtk414', 'rpmFusionCodecs'],
+        id: 'rpm-dnf', topic: 'rpm', artifact: 'rpm', notes: ['rhel9UseFlatpakOrAppImage', 'gtk414', 'rpmFusionCodecs'],
         commands: {
           repository: 'sudo curl -fsSLo /etc/yum.repos.d/crychic.repo ' + rpm,
           install: 'sudo dnf install crychic',
         },
       },
       {
-        id: 'rpm-zypper', topic: 'rpm', notes: ['tumbleweedCodecs'],
+        id: 'rpm-zypper', topic: 'rpm', artifact: 'rpm', notes: ['tumbleweedCodecs'],
         commands: { repository: 'sudo zypper addrepo ' + rpm, install: 'sudo zypper install crychic' },
       },
       {
@@ -117,34 +114,17 @@ nix.settings.extra-trusted-public-keys = [
           cacheOptions: `--option extra-substituters ${cacheUrl} --option extra-trusted-public-keys ${cacheKey}`,
         },
       },
+      { id: 'gentoo', topic: 'gentoo', artifact: 'ebuild', notes: ['localOverlay', 'glibc'] },
       {
-        id: 'gentoo', topic: 'gentoo', notes: ['localOverlay', 'glibc'],
-        releases: {
-          ...latestStable,
-          filenamePattern: 'crychic-bin-<ver>.ebuild',
-          commandTemplate: `pkg=/var/db/repos/local/net-im/crychic-bin
-sudo install -Dm644 -t "$pkg" crychic-bin-<ver>.ebuild
-sudo ebuild "$pkg/crychic-bin-<ver>.ebuild" manifest
-echo "net-im/crychic-bin ~$(portageq envvar ARCH)" | sudo tee /etc/portage/package.accept_keywords/crychic-bin
-sudo emerge net-im/crychic-bin`,
-        },
-      },
-      {
-        id: 'void', topic: 'void', notes: ['glibc'],
+        id: 'void', topic: 'void', artifact: 'xbps', notes: ['glibc'],
         commands: {
           repository: `sudo mkdir -p /etc/xbps.d
 echo 'repository=${updates}/xbps/${channel}' | sudo tee /etc/xbps.d/crychic.conf`,
           install: 'sudo xbps-install -S crychic',
         },
-        releases: {
-          ...latestStable,
-          filenamePattern: 'crychic-<ver>_1.<arch>.xbps',
-          commandTemplate: `xbps-rindex -a crychic-<ver>_1.<arch>.xbps
-sudo xbps-install -R "$PWD" crychic`,
-        },
       },
       {
-        id: 'slackware', topic: 'slackware', notes: ['x64Only', 'gtk414', 'appendSlackpkgPlusConfig'],
+        id: 'slackware', topic: 'slackware', artifact: 'txz', notes: ['x64Only', 'gtk414', 'appendSlackpkgPlusConfig'],
         configFile: '/etc/slackpkg/slackpkgplus.conf',
         commands: {
           repository: `REPOPLUS+=( crychic )
@@ -153,21 +133,8 @@ MIRRORPLUS['crychic']=${updates}/slackware/${channel}/`,
 sudo slackpkg update
 sudo slackpkg install crychic`,
         },
-        releases: {
-          ...latestStable,
-          filenamePattern: 'crychic-<ver>-x86_64-1.txz',
-          commandTemplate: 'sudo upgradepkg --install-new crychic-<ver>-x86_64-1.txz',
-        },
       },
-      {
-        id: 'tarball', topic: 'linux', notes: ['manualUpdates'],
-        releases: {
-          url: releases, channels: ['stable', 'beta'],
-          filenamePattern: 'crychic-<ver>-linux-<arch>.tar.gz',
-          commandTemplate: `tar -xzf crychic-<ver>-linux-<arch>.tar.gz
-./crychic-<ver>-linux-<arch>/bin/crychic`,
-        },
-      },
+      { id: 'tarball', topic: 'linux', artifact: 'tarball', notes: ['manualUpdates'] },
     ],
     macos: [
       {

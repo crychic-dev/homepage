@@ -307,8 +307,8 @@ for (const [locale, path] of Object.entries(routes)) {
     const find = elements(path + 'download/index.html');
     assert.equal(find('select', { 'data-arch': '' }).length, 0);
     const menus = find('div', { popover: '', 'aria-label': copy.install.arch });
-    assert.equal(menus.length, 4);
-    for (const kind of ['appimage', 'deb', 'pacman', 'setup']) {
+    assert.equal(menus.length, 8);
+    for (const kind of ['appimage', 'deb', 'pacman', 'setup', 'tarball', 'rpm-dnf', 'rpm-zypper', 'xbps']) {
       const id = 'architectures-' + kind;
       const [trigger] = find('button', { popovertarget: id });
       const [menu] = find('div', { id, popover: '', 'aria-label': copy.install.arch });
@@ -323,7 +323,8 @@ for (const [locale, path] of Object.entries(routes)) {
 
   test(path + 'download/ links each localized action to its own version and size', () => {
     const find = elements(path + 'download/index.html');
-    const formats = { appimage: 'AppImage', deb: '.deb', pacman: 'pacman', setup: 'EXE', dmg: 'DMG', apk: 'APK', ipa: 'IPA' };
+    const formats = { appimage: 'AppImage', deb: '.deb', pacman: 'pacman', tarball: '.tar.gz',
+      'rpm-dnf': 'RPM', 'rpm-zypper': 'RPM', ebuild: 'ebuild', txz: '.txz', xbps: 'XBPS', setup: 'EXE', dmg: 'DMG', apk: 'APK', ipa: 'IPA' };
     for (const [kind, format] of Object.entries(formats)) {
       const id = 'file-' + kind;
       const [action] = find('a', { 'data-download': '', 'aria-describedby': id });
@@ -334,7 +335,7 @@ for (const [locale, path] of Object.entries(routes)) {
       assert.equal(info.attrs.class, 'file-info');
       assert.ok(info.children.some((child) => child.tagName === 'small'));
     }
-    for (const [method, count] of Object.entries({ debian: 2, arch: 3, nixos: 3, void: 2, slackware: 2, 'nix-darwin': 2 })) {
+    for (const [method, count] of Object.entries({ debian: 2, arch: 3, 'rpm-dnf': 2, 'rpm-zypper': 2, nixos: 3, void: 2, slackware: 2, 'nix-darwin': 2 })) {
       const paths = find('input', { type: 'radio', name: method });
       assert.equal(paths.length, count, method);
       assert.deepEqual(paths.map(({ attrs }) => 'checked' in attrs), paths.map((_, index) => index === 0), method);
@@ -354,6 +355,10 @@ for (const [locale, path] of Object.entries(routes)) {
         for (const command of Object.values(method.commands ?? {})) assert.ok(values.has(command), method.id + ': ' + command);
         if (method.source) {
           assert.equal(find('a', { href: method.source.openUrl, 'data-channel': channel }).length, 1);
+          if (method.id === 'flatpak') {
+            const [ref] = find('a', { href: method.source.manualUrl, 'data-channel': channel });
+            assert.equal(ref.text.trim(), copy.install.downloadFile.replace('{format}', '.flatpakref'));
+          }
           assert.ok(values.has(method.source.manualUrl));
           if (method.source.fingerprint) assert.ok(values.has(method.source.fingerprint));
           if (method.source.qrUrl) {
@@ -364,10 +369,6 @@ for (const [locale, path] of Object.entries(routes)) {
             });
             assert.equal(find('img', { src: method.source.qrUrl }).length, 0, 'QR must be inert until published');
           }
-        }
-        if (method.releases) {
-          assert.ok(values.has(method.releases.commandTemplate));
-          assert.ok(find('a', { href: method.releases.url }).length > 0);
         }
       }
     }

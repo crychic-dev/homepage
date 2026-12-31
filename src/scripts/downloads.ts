@@ -1,9 +1,9 @@
-import { fetchReleases } from '@/lib/downloads/resolve';
+import { fetchDownloads } from '@/lib/downloads/resolve';
 import { formatVersion } from '@/lib/downloads/version';
 import { detectPlatform } from '@/lib/downloads/platform';
-import { linuxInstallCommand } from '@/lib/downloads/release-file';
+import { linuxInstallCommand, packageSource } from '@/lib/downloads/release-file';
 import { primaryDownload, readSelection, selectionUrl } from '@/lib/downloads/selection';
-import type { Arch, Channel, Download, Platform, ReleasePayload } from '@/lib/downloads/types';
+import type { Arch, Channel, Download, Platform, FeedResult, Source } from '@/lib/downloads/types';
 import type en from '@/i18n/en';
 
 interface UserAgentData {
@@ -21,8 +21,9 @@ function showArtifact(container: HTMLElement, files: Download[], arch: Arch | nu
   const candidates = files.filter((file) => file.kind === container.dataset.artifact);
   const [first, second] = candidates;
   const file = primaryDownload(candidates, arch);
-  const mixed = second && first.version !== second.version;
-  const fileSize = (item: Download) => size.format(item.size / 1_000_000);
+  const fileSize = (item: Download) => item.size < 100_000
+    ? new Intl.NumberFormat(locale, { style: 'unit', unit: 'kilobyte', maximumFractionDigits: 1 }).format(item.size / 1000)
+    : size.format(item.size / 1_000_000);
   live.hidden = !first;
   for (const link of live.querySelectorAll('a')) {
     const option = link.dataset.arch;
@@ -32,21 +33,18 @@ function showArtifact(container: HTMLElement, files: Download[], arch: Arch | nu
       continue;
     }
     link.href = target.url;
-    if (option) {
-      const version = mixed ? formatVersion(target.version, locale).join(' ') + ' ' : '';
-      link.querySelector('small')!.textContent = version + fileSize(target);
-    }
+    if (option) link.querySelector('small')!.textContent = fileSize(target);
   }
   if (!first) return false;
-  const [title, detail] = formatVersion(file?.version ?? (mixed ? 'Crychic' : first.version), locale);
+  const [title, detail] = formatVersion(first.version, locale);
   live.querySelector('strong')!.textContent = title;
   live.querySelector('samp')!.textContent = detail;
   const picker = live.querySelector<HTMLButtonElement>('[popovertarget]');
   if (picker) picker.hidden = !second;
   if (file) {
     const label = file.arch === 'x64' ? 'x64' : 'ARM64';
-    live.querySelector('small')!.textContent = (picker ? label + '  ' : '') + fileSize(file);
-    if (file.platform === 'linux') live.querySelector('code')!.textContent = linuxInstallCommand(file);
+    live.querySelector('small')!.textContent = (picker || file.kind === 'txz' ? label + '  ' : '') + fileSize(file);
+    if (file.platform === 'linux') live.querySelector('code')!.textContent = linuxInstallCommand(file, container.closest('article')!.id);
   }
   return true;
 }
@@ -70,8 +68,8 @@ export function setupDownloads(section: HTMLElement) {
   let state = readLocation();
   let current: URL;
   const manualArch: Partial<Record<Platform, Arch>> = {};
-  const cache = new Map<Channel, ReleasePayload>();
-  let payload: Partial<ReleasePayload> | undefined;
+  const cache = new Map<string, FeedResult>();
+  let result: FeedResult | undefined;
   let pending: AbortController | undefined;
   let resetFeedback: number;
 
@@ -79,7 +77,7 @@ export function setupDownloads(section: HTMLElement) {
     if (state.method !== 'fdroid') return;
     const qr = section.querySelector<HTMLDetailsElement>('.qr')!;
     const template = qr.querySelector<HTMLTemplateElement>('[data-qr=' + state.channel + ']');
-    qr.hidden = !template || payload?.android?.status !== 'available';
+    qr.hidden = !template || result?.status !== 'available';
     const image = template?.content.querySelector('img');
     if (qr.hidden || !image) return;
     image.onerror = () => {
@@ -94,8 +92,6 @@ export function setupDownloads(section: HTMLElement) {
     const { os, method, channel } = state;
     const panel = document.getElementById(os)!;
     const mobile = os === 'android' || os === 'ios';
-    const feed = mobile ? os : 'desktop';
-    const result = payload?.[feed];
     const files = result?.status === 'available'
       ? result.downloads.filter((file) => file.platform === os) : [];
     const arch = manualArch[os] ?? (os === device.platform ? device.arch : null);
@@ -103,7 +99,7 @@ export function setupDownloads(section: HTMLElement) {
     const artifact = article.querySelector<HTMLElement>('[data-artifact]');
     const source = article.querySelector<HTMLElement>('[data-mobile-source]');
     const available = artifact ? showArtifact(artifact, files, arch) : files.length > 0;
-    const loading = !result;
+    const loading = !result && (mobile || !!artifact);
     const failed = result?.status === 'error';
     const missing = result?.status === 'unavailable' || (result?.status === 'available' && !available && !!artifact);
 
@@ -111,17 +107,17 @@ export function setupDownloads(section: HTMLElement) {
     updateQR();
     (artifact?.parentElement ?? article).prepend(notice);
     section.toggleAttribute('data-pending', loading);
-    notice.hidden = !failed && !missing && !(loading && (mobile || artifact));
+    notice.hidden = !failed && !missing && !loading;
     retry.hidden = !failed;
     const next = channel === 'stable' || (mobile && channel === 'beta') ? 'canary' : 'stable';
     alternate.hidden = !missing || (mobile && channel === 'canary') ||
-      cache.get(next)?.[feed].status === 'unavailable';
+      cache.get(next + selectedSource())?.status === 'unavailable';
     alternate.value = next;
     alternate.textContent = next === 'stable' ? copy.viewStable : copy.viewCanary;
     let message = failed ? copy.failed : copy.loading;
     if (missing) {
       message = copy.unavailable
-        .replace('{platform}', panel.querySelector('h2')!.textContent!)
+        .replace('{platform}', (mobile ? panel.querySelector('h2') : article.querySelector('h3'))!.textContent!)
         .replace('{channel}', picker.selectedOptions[0].text);
     }
     notice.querySelector('span')!.textContent = notice.hidden ? '' : message;
@@ -155,21 +151,27 @@ export function setupDownloads(section: HTMLElement) {
     render();
   }
 
+  function selectedSource(): Source | undefined {
+    if (state.os === 'android' || state.os === 'ios') return state.os;
+    const kind = document.getElementById(state.method)!.querySelector<HTMLElement>('[data-artifact]')?.dataset.artifact;
+    return kind ? packageSource(kind) : undefined;
+  }
+
   async function load() {
     pending?.abort();
     const { channel } = state;
-    payload = cache.get(channel);
+    const feed = selectedSource();
+    const key = channel + feed;
+    result = cache.get(key);
     select();
-    if (payload) return;
+    if (result || !feed) return;
     pending = new AbortController();
     const { signal } = pending;
-    const data = await fetchReleases(channel, signal, (source) => {
-      payload = { ...payload, ...source };
-      render();
-    });
-    if (!signal.aborted && ![data.desktop, data.android, data.ios].some((feed) => feed.status === 'error')) {
-      cache.set(channel, data);
-    }
+    const response = await fetchDownloads(channel, feed, signal);
+    if (signal.aborted) return;
+    result = response;
+    if (result.status !== 'error') cache.set(key, result);
+    render();
   }
 
   async function copyCommand(button: HTMLElement) {
@@ -209,7 +211,7 @@ export function setupDownloads(section: HTMLElement) {
     if (link.dataset.os === state.os) return;
     if (link.dataset.os) state.os = link.dataset.os as Platform;
     state.method = link.dataset.method ?? methods[state.os][0];
-    select();
+    void load();
   });
   section.addEventListener('change', (event) => {
     const target = event.target as HTMLSelectElement;
@@ -218,7 +220,7 @@ export function setupDownloads(section: HTMLElement) {
       void load();
     } else if (target === linuxMethod) {
       state.method = linuxMethod.value;
-      select();
+      void load();
     }
   });
   retry.addEventListener('click', load);

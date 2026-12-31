@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "channel": "canary",
+  "version": "canary-20261229.060701-771f902",
+  "build": "2026.1229.60701",
+  "files": [
+    {
+      "target": "linux_arm64",
+      "url": "https://updates.crychic.moe/canary/canary-20261229.060701-771f902/crychic-canary-20261229.060701-771f902-linux-aarch64.AppImage",
+      "size": 92051976,
+      "sha256": "3ea72bd5bddb0c88358aafa137de2af79eb963fe2bf80af33f017382d6bd8c3e",
+      "kind": "appimage"
+    },
+    {
+      "target": "linux_arm64",
+      "url": "https://updates.crychic.moe/canary/canary-20261229.060701-771f902/crychic-canary-20261229.060701-771f902-linux-aarch64.deb",
+      "size": 31813228,
+      "sha256": "d9fb2cba0b0635af551d913c4634911ea06b95158885845de7027510e78f23b5",
+      "kind": "deb"
+    },
+    {
+      "target": "linux_arm64",
+      "url": "https://updates.crychic.moe/canary/canary-20261229.060701-771f902/crychic-canary-20261229.060701-771f902-linux-aarch64.pkg.tar.zst",
+      "size": 36123243,
+      "sha256": "87c8cb91521df25c45d8bd8f522edfa701eb5858bf1a027f50884f912307b202",
+      "kind": "pacman"
+    },
+    {
+      "target": "windows_x64",
+      "url": "https://updates.crychic.moe/canary/canary-20261229.060701-771f902/crychic-canary-20261229.060701-771f902-windows-x86_64-setup.exe",
+      "size": 57480359,
+      "sha256": "cb5614de18dd4836a053a19996c981d737609b2871c394dfc5a300b6964b4b9b",
+      "kind": "setup"
+    }
+  ]
+}

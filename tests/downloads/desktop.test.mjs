@@ -3,21 +3,14 @@ import { test } from 'node:test';
 import { parseDesktop } from '../../src/lib/downloads/feeds.ts';
 import { fixture } from './fixtures.mjs';
 
-const stable = fixture('release.yaml');
-const canary = fixture('canary.yaml');
+const stable = fixture('stable.json');
+const canary = fixture('canary.json');
 const github = 'https://github.com/crychic-dev/crychic/releases/download/';
 const updates = 'https://updates.crychic.moe/';
 
-const [header, original] = stable.split(/(?=  - version:)/);
-const file = original.match(/        - url: .+\n(?:          .+\n){3}/)[0];
-
-function withFile(changes) {
-  let block = file;
-  for (const [key, value] of Object.entries(changes)) {
-    block = block.replace(new RegExp('^(.+?' + key + ': ).+\\n', 'm'), (_, prefix) =>
-      value === undefined ? '' : prefix + JSON.stringify(value) + '\n');
-  }
-  return header + original.slice(0, original.indexOf(file)) + block;
+const manifest = JSON.parse(stable);
+function withFile(changes, channel = 'stable') {
+  return JSON.stringify({ ...manifest, channel, files: [{ ...manifest.files[0], ...changes }] });
 }
 
 test('desktop target, kind, version, build, size and hash survive normalization', () => {
@@ -40,45 +33,30 @@ test('desktop target, kind, version, build, size and hash survive normalization'
 
 test('promotions retain the original GitHub package even on a different channel', () => {
   for (const channel of ['beta', 'canary']) {
-    const promoted = stable.replace('    targets:', '    channel: ' + channel + '\n    targets:');
+    const promoted = JSON.stringify({ ...manifest, channel });
     assert.deepEqual(parseDesktop(channel, promoted), parseDesktop('stable', stable));
   }
 });
 
-test('select the newest build per target and kind independent of feed order or version label', () => {
-  const newer = updates + 'pkg/v0.1.0/custom-x64.deb';
-  const next = withFile({ url: newer, kind: 'deb' }).slice(header.length)
-    .replace('0.1.1', '0.1.0').replace('2026.1227.92220', '2026.1227.100000');
-  const older = withFile({ url: github + 'v0.2.0/older.deb', kind: 'deb' }).slice(header.length)
-    .replace('0.1.1', '0.2.0').replace('2026.1227.92220', '2026.929.230000');
-  for (const order of [[original, next, older], [older, next, original]]) {
-    const downloads = parseDesktop('stable', header + order.join(''));
-    assert.equal(downloads.length, 5);
-    assert.equal(downloads.find((file) => file.kind === 'deb').url, newer);
-    assert.ok(downloads.filter((file) => file.kind !== 'deb').every((file) => file.build === '2026.1227.92220'));
-  }
+test('a snapshot cannot contain competing downloads for one target and kind', () => {
+  const duplicate = { ...manifest.files[0], url: updates + 'pkg/v1/other.AppImage' };
+  assert.deepEqual(parseDesktop('stable', JSON.stringify({ ...manifest, files: [...manifest.files, duplicate] })), []);
 });
 
-test('normalize Windows exe, skip unknown targets, mismatched kinds and invalid files', () => {
-  const mac = stable.slice(stable.indexOf('      macos_arm64:'), stable.indexOf('      windows_arm64:'));
-  const feed = stable.replace('kind: setup', 'kind: exe')
-    .replace('kind: deb', 'kind: rpm').replace('kind: pacman', 'kind: setup')
-    .replace(file, '        - url: null\n') + mac.replace('macos_arm64', 'macos_x64');
-  assert.deepEqual(parseDesktop('stable', feed).map((file) => file.kind), ['dmg', 'setup']);
+test('skip unknown targets, mismatched kinds and invalid files', () => {
   for (const invalid of [
+    { target: 'linux_any' }, { target: 'macos_x64', kind: 'dmg', url: github + 'v1/mac.dmg' },
+    { target: 'linux_arm64', kind: 'txz', url: updates + 'slackware/stable/wrong.txz' },
     { size: 0 }, { size: -2 }, { size: '1' }, { size: 1.5 }, { sha256: 'a' }, { sha256: undefined },
     { kind: 'zip' }, { kind: 'deb' }, { kind: 'toString' }, { kind: undefined }, { url: null },
   ]) assert.deepEqual(parseDesktop('stable', withFile(invalid)), []);
 });
 
 test('reject malformed or foreign desktop metadata', () => {
-  for (const body of [
-    '', '[]', 'format: 1\nname: [', 'format: 1\n' + stable, stable.replace('format: 1', 'format: 2'),
-    stable.replace('format: 1', 'format: "1"'), stable.replace('Crychic', 'Other'),
-    stable.replace('releases:', 'other:'), stable.replace('"0.1.1"', 'null'),
-    ...['', '0', '2026..1', '2e2', '-10', '2026.1.1e2', '9007199254740993'].map((build) => stable.replace('2026.1227.92220', build)),
-    canary,
-  ]) assert.deepEqual(parseDesktop('stable', body), []);
+  for (const changes of [
+    { format: 2 }, { format: '1' }, { files: {} }, { version: null }, { channel: 'beta' },
+    ...['', '0', '2026..1', '2e2', '-10', '2026.1.1e2', '9007199254740993'].map((build) => ({ build })),
+  ]) assert.deepEqual(parseDesktop('stable', JSON.stringify({ ...manifest, ...changes })), []);
 });
 
 test('reject untrusted or ambiguous raw paths before URL normalization', () => {
@@ -98,18 +76,25 @@ test('reject untrusted or ambiguous raw paths before URL normalization', () => {
   ]) assert.deepEqual(parseDesktop('stable', withFile({ url })), [], url);
 });
 
-test('format 1 accepts plain, single and double quoted values and signed manifests', () => {
-  const quoted = stable.replace('name: Crychic', "name: 'Crychic'")
-    .replace('"0.1.1"', '0.1.1').replace('"2026.1227.92220"', '2026.1227.92220')
-    .replace(/url: "(.+?)"/g, 'url: $1') + "signatures:\n  - algorithm: test\n    key: 'a''b'\n    signature: Abc+/=\n";
-  assert.deepEqual(parseDesktop('stable', quoted.replaceAll('\n', '\r\n')), parseDesktop('stable', stable));
+test('native repositories only supply their own channel, path and package type', () => {
+  for (const [source, path, kind] of [
+    ['rpm', 'rpm/beta/packages/', 'rpm'], ['xbps', 'xbps/beta/', 'xbps'], ['slackware', 'slackware/beta/', 'txz'],
+  ]) {
+    const url = updates + path + 'crychic-1.0.' + kind;
+    const body = withFile({ kind, url }, 'beta');
+    assert.equal(parseDesktop('beta', body, source)[0].url, url);
+    assert.deepEqual(parseDesktop('beta', body), []);
+    for (const invalid of [url.replace('/beta/', '/stable/'), url.replace('crychic-1', '../crychic'), url + ';true.' + kind]) {
+      assert.deepEqual(parseDesktop('beta', withFile({ kind, url: invalid }, 'beta'), source), []);
+    }
+  }
 });
 
-test('reject aliases, tags, duplicate keys, malformed scalars and invalid indentation anywhere', () => {
-  for (const suffix of [
-    'extra: &ref value', 'extra: *ref', 'extra: !!str value', 'extra: !tag value',
-    'extra: [a, b]', 'extra: {x: 1}', 'extra: |', 'extra: "unfinished', "extra: 'unfinished",
-    'extra: "ok" junk', 'extra: key: value', 'extra:', 'extra: x\nextra: y', '---',
-    '  targets:', '   build: 42', '\t- url: x', '          kind: setup', '  - version: &v 1.2.3',
-  ]) assert.deepEqual(parseDesktop('stable', stable + suffix + '\n'), [], suffix);
+test('tarball, pacman and architecture-independent ebuild stay distinct', () => {
+  const url = github + 'v1/crychic-1-linux-x86_64.tar.gz';
+  assert.equal(parseDesktop('stable', withFile({ kind: 'tarball', url }))[0].arch, 'x64');
+  assert.deepEqual(parseDesktop('stable', withFile({ kind: 'tarball', url: url.replace('.tar', '.pkg.tar') })), []);
+  const ebuild = { kind: 'ebuild', target: 'linux_any', url: github + 'v1/crychic-bin-1.ebuild' };
+  assert.equal(parseDesktop('stable', withFile(ebuild))[0].arch, 'any');
+  assert.deepEqual(parseDesktop('beta', withFile(ebuild, 'beta')), []);
 });

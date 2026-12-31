@@ -47,14 +47,14 @@ const guides: Record<Props['id'], Guide> = {
     ],
   },
   'rpm-dnf': {
-    update: [{ command: 'sudo dnf upgrade crychic' }],
+    update: [{ command: 'sudo dnf upgrade crychic' }, copy.repeatFile],
     uninstall: [
       { command: 'sudo dnf remove crychic' },
       { label: copy.removeRepo, command: 'sudo rm /etc/yum.repos.d/crychic.repo' },
     ],
   },
   'rpm-zypper': {
-    update: [{ command: 'sudo zypper update crychic' }],
+    update: [{ command: 'sudo zypper update crychic' }, copy.repeatFile],
     uninstall: [
       { command: 'sudo zypper remove crychic' },
       { label: copy.removeRepo, command: channels.map((channel) => 'sudo zypper removerepo crychic-' + channel) },

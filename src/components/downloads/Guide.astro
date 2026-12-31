@@ -24,9 +24,9 @@ const command = (key: Keys<InstallMethod>) => variants.map((item) => {
 });
 const android = method.id === 'fdroid' || method.id === 'apk';
 const ios = method.id === 'altstore' || method.id === 'sidestore' || method.id === 'ipa';
-const standalone = method.id === 'debian' || method.id === 'arch';
-const repoSteps = 'commands' in method && 'repository' in method.commands;
-const group = standalone || (repoSteps && 'releases' in method) ? method.id : undefined;
+const hasKey = method.id === 'debian' || method.id === 'arch';
+const repoSteps = 'artifact' in method && 'commands' in method && 'repository' in method.commands;
+const group = method.id;
 ---
 
 {method.id === 'flatpak' && (
@@ -34,6 +34,11 @@ const group = standalone || (repoSteps && 'releases' in method) ? method.id : un
     <div class="source-actions">
       {sources.map((source, index) => (
         <a class="flat suggested-action" href={source.openUrl} data-channel={channels[index]}>{copy.software}</a>
+      ))}
+      {sources.map((source, index) => (
+        <a class="flat" href={source.manualUrl} data-channel={channels[index]} download>
+          {copy.downloadFile.replace('{format}', '.flatpakref')}
+        </a>
       ))}
     </div>
     <p>{copy.flatpak}</p>
@@ -44,49 +49,30 @@ const group = standalone || (repoSteps && 'releases' in method) ? method.id : un
 
 {method.id === 'rpm-dnf' && <p>{copy.dnf}</p>}
 {(method.id === 'void' || method.id === 'slackware' || method.id === 'gentoo') && <p>{copy[method.id]}</p>}
-{(repoSteps || 'releases' in method) && (
-  <div class={group && 'choices'}>
-    {repoSteps && (
-      <Choice {group} label={copy.repository} selected>
-        <ol>
-          {standalone && (
-            <li>
-              {method.id === 'arch' ? copy.trustKey : copy.key}
-              <Command text={command('signingKey')} label={copy.copy} />
-            </li>
-          )}
+{repoSteps && (
+  <div class="choices">
+    <Choice {group} label={copy.repository} selected>
+      <ol>
+        {hasKey && (
           <li>
-            {method.id === 'slackware' ? copy.slackpkg.replace('{file}', method.configFile) : method.id === 'arch' ? copy.pacman : copy.repo}
-            <Command text={command('repository')} label={copy.copy} />
+            {method.id === 'arch' ? copy.trustKey : copy.key}
+            <Command text={command('signingKey')} label={copy.copy} />
           </li>
-          <li>{copy.install}<Command text={command('install')} label={copy.copy} /></li>
-        </ol>
-      </Choice>
-    )}
-    {standalone && (
-      <Choice {group} label={method.id === 'debian' ? '.deb' : 'pacman'}>
-        <Artifact locale={locale} kind={method.artifact} />
-      </Choice>
-    )}
+        )}
+        <li>
+          {method.id === 'slackware' ? copy.slackpkg.replace('{file}', method.configFile) : method.id === 'arch' ? copy.pacman : copy.repo}
+          <Command text={command('repository')} label={copy.copy} />
+        </li>
+        <li>{copy.install}<Command text={command('install')} label={copy.copy} /></li>
+      </ol>
+    </Choice>
+    <Choice {group} label={method.id === 'debian' ? '.deb' : method.id === 'arch' ? 'pacman' : copy.standalone}>
+      <Artifact locale={locale} kind={method.artifact} id={method.artifact === 'rpm' ? method.id : method.artifact} />
+    </Choice>
     {method.id === 'arch' && (
       <Choice {group} label="AUR">
         <p>{copy.aur}</p>
         <Command text={method.commands.aur} label={copy.copy} />
-      </Choice>
-    )}
-    {'releases' in method && (
-      <Choice {group} label={copy.standalone}>
-        <p>{method.releases.channels.length === 1 ? copy.onlyStable : copy.noCanary}</p>
-        <ol>
-          <li>
-            {copy.findFile.replace('{file}', method.releases.filenamePattern)}
-            <div class="source-actions"><a class="flat suggested-action" href={method.releases.url}>{copy.releases}</a></div>
-          </li>
-          <li>
-            {method.releases.filenamePattern.includes('<arch>') ? copy.replaceArch : copy.replaceVersion}
-            <Command text={method.releases.commandTemplate} label={copy.copy} />
-          </li>
-        </ol>
       </Choice>
     )}
   </div>
@@ -132,7 +118,7 @@ const group = standalone || (repoSteps && 'releases' in method) ? method.id : un
   </>
 )}
 
-{'artifact' in method && !standalone && <Artifact locale={locale} kind={method.artifact} />}
+{'artifact' in method && !repoSteps && <Artifact locale={locale} kind={method.artifact} />}
 {method.id === 'dmg' && (
   <>
     <p>{copy.drag}</p>

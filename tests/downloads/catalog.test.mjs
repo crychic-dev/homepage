@@ -31,7 +31,9 @@ for (const channel of channels) {
     }
     assert.equal(new Set(entries.map(({ topic }) => topic)).size, 13);
     assert.deepEqual(Object.fromEntries(entries.filter((m) => m.artifact).map((m) => [m.id, m.artifact])), {
-      appimage: 'appimage', debian: 'deb', arch: 'pacman', dmg: 'dmg', setup: 'setup', apk: 'apk', ipa: 'ipa',
+      appimage: 'appimage', debian: 'deb', arch: 'pacman', 'rpm-dnf': 'rpm', 'rpm-zypper': 'rpm',
+      gentoo: 'ebuild', void: 'xbps', slackware: 'txz', tarball: 'tarball',
+      dmg: 'dmg', setup: 'setup', apk: 'apk', ipa: 'ipa',
     });
     for (const method of catalog.macos) assert.ok(method.notes.includes('appleSilicon'));
     assert.ok(byId.dmg.notes.includes('unnotarized'));
@@ -79,12 +81,6 @@ for (const channel of channels) {
     assert.equal(byId.homebrew.commands.install, 'brew install --cask ' + cask);
     assert.ok(byId['nix-darwin'].commands.homebrew.includes('"' + cask + '"'));
     assert.equal(byId.arch.commands.aur, 'paru -S crychic-git');
-    for (const id of ['gentoo', 'void', 'slackware']) {
-      assert.deepEqual(byId[id].releases.channels, ['stable']);
-      assert.equal(byId[id].releases.url, repo + '/releases/latest');
-    }
-    assert.equal(byId.tarball.releases.url, repo + '/releases');
-    assert.deepEqual(byId.tarball.releases.channels, ['stable', 'beta']);
   });
 }
 
@@ -96,16 +92,16 @@ test('only known channels can appear in commands and links', () => {
     for (const method of Object.values(installCatalog(channel)).flat()) {
       for (const url of JSON.stringify(method).match(/https?:[^\s"'\\]+/g) ?? []) {
         assert.ok(url.startsWith(updates) || url.startsWith(redirect) || url === repo ||
-          url === repo + '/releases' || url === repo + '/releases/latest' || url === 'https://crychic.cachix.org', url);
+          url === 'https://crychic.cachix.org', url);
       }
     }
   }
 });
 
 test('Linux instructions use the validated filename, including promoted and compressed packages', () => {
-  const files = [...parseDesktop('stable', fixture('release.yaml')), ...parseDesktop('canary', fixture('canary.yaml'))]
+  const files = [...parseDesktop('stable', fixture('stable.json')), ...parseDesktop('canary', fixture('canary.json'))]
     .filter((file) => file.platform === 'linux');
-  assert.deepEqual(files.map(linuxInstallCommand), [
+  assert.deepEqual(files.map((file) => linuxInstallCommand(file)), [
     'chmod +x crychic-0.1.1-linux-x86_64.AppImage\n./crychic-0.1.1-linux-x86_64.AppImage',
     'sudo apt install ./crychic-0.1.1-linux-x86_64.deb',
     'sudo pacman -U crychic-0.1.1-linux-x86_64.pkg.tar.gz',
@@ -115,6 +111,21 @@ test('Linux instructions use the validated filename, including promoted and comp
   ]);
   assert.equal(linuxInstallCommand({ ...files[1], url: updates + 'pkg/v0.1.0/original+arm64.deb' }),
     'sudo apt install ./original+arm64.deb');
+});
+
+test('standalone commands preserve exact published names and use the selected RPM manager', () => {
+  const tar = 'crychic-canary-20261229.060701-771f902-linux-aarch64';
+  const rpm = { kind: 'rpm', url: updates + 'rpm/stable/packages/signed-0123.rpm' };
+  assert.equal(linuxInstallCommand(rpm, 'rpm-dnf'), 'sudo dnf install ./signed-0123.rpm');
+  assert.equal(linuxInstallCommand(rpm, 'rpm-zypper'), 'sudo zypper install ./signed-0123.rpm');
+  assert.equal(linuxInstallCommand({ kind: 'tarball', url: updates + 'canary/c1/' + tar + '.tar.gz' }),
+    'tar -xzf ' + tar + '.tar.gz\n./' + tar + '/bin/crychic');
+  assert.equal(linuxInstallCommand({ kind: 'txz', url: updates + 'slackware/canary/pkg.txz' }),
+    'sudo upgradepkg --install-new pkg.txz');
+  assert.equal(linuxInstallCommand({ kind: 'xbps', url: updates + 'xbps/beta/pkg.xbps' }),
+    'xbps-rindex -a pkg.xbps\nsudo xbps-install -R "$PWD" crychic');
+  const gentoo = linuxInstallCommand({ kind: 'ebuild', url: updates + 'pkg/v1/crychic-bin-1.ebuild' });
+  assert.equal(gentoo.split('crychic-bin-1.ebuild').length, 3);
 });
 
 test('foreign, ambiguous, shell-active and wrong-format filenames never become commands', () => {
@@ -142,13 +153,6 @@ for (const suffix of ['', '.zh-Hans', '.zh-Hant', '.ja']) {
       for (const [step, command] of Object.entries(method.commands ?? {})) {
         assert.ok((step === 'flakeInput' ? nix : doc).includes(command), method.id + '.' + step);
       }
-      if (method.releases) {
-        const { url, filenamePattern, commandTemplate } = method.releases;
-        assert.ok(doc.includes(url) && doc.includes(filenamePattern), method.id);
-        if (method.id !== 'tarball') {
-          assert.ok(doc.includes(commandTemplate.replaceAll('<ver>', '1.2.3').replaceAll('<arch>', 'x86_64')), method.id);
-        }
-      }
     }
     for (const channel of channels) {
       const catalog = installCatalog(channel);
@@ -161,7 +165,7 @@ for (const suffix of ['', '.zh-Hans', '.zh-Hant', '.ja']) {
       assert.ok(guide('macos').includes(cask), cask);
     }
     for (const [topic, kind, extension] of [
-      ['linux', 'appimage', '.AppImage'], ['debian', 'deb', '.deb'], ['arch', 'pacman', '.pkg.tar.gz'],
+      ['linux', 'appimage', '.AppImage'], ['debian', 'deb', '.deb'], ['arch', 'pacman', '.pkg.tar.gz'], ['linux', 'tarball', '.tar.gz'],
     ]) {
       const url = repo + '/releases/download/v1/crychic-1.2.3-linux-x86_64' + extension;
       const template = linuxInstallCommand({ kind, url }).replaceAll('1.2.3', '<ver>').replaceAll('x86_64', '<arch>');

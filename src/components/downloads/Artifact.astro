@@ -7,14 +7,19 @@ import Command from './Command.astro';
 interface Props {
   locale: Locale;
   kind: Download['kind'];
+  id?: string;
 }
 
-const { locale, kind } = Astro.props;
+const { locale, kind, id = kind } = Astro.props;
 const guide = messages[locale].install;
-const formats = { appimage: 'AppImage', deb: '.deb', pacman: 'pacman', setup: 'EXE', dmg: 'DMG', apk: 'APK', ipa: 'IPA' };
+const formats = {
+  appimage: 'AppImage', deb: '.deb', pacman: 'pacman', tarball: '.tar.gz', rpm: 'RPM', xbps: 'XBPS',
+  txz: '.txz', ebuild: 'ebuild', setup: 'EXE', dmg: 'DMG', apk: 'APK', ipa: 'IPA',
+};
 const action = guide.downloadFile.replace('{format}', formats[kind]);
-const linux = kind === 'appimage' || kind === 'deb' || kind === 'pacman';
-const menu = 'architectures-' + kind;
+const linux = !['setup', 'dmg', 'apk', 'ipa'].includes(kind);
+const multiArch = kind === 'setup' || (linux && kind !== 'ebuild' && kind !== 'txz');
+const menu = 'architectures-' + id;
 ---
 
 <div data-artifact={kind}>
@@ -24,15 +29,15 @@ const menu = 'architectures-' + kind;
   </div>
   <div class="live" hidden>
     <div class="file-row">
-      <div class="file-info" id={'file-' + kind}>
+      <div class="file-info" id={'file-' + id}>
         <div class="version"><strong></strong><samp></samp></div>
         <small></small>
       </div>
       <div class="file-actions">
-        <a class="flat suggested-action" data-download aria-label={action} aria-describedby={'file-' + kind}>
+        <a class="flat suggested-action" data-download aria-label={action} aria-describedby={'file-' + id}>
           {action}
         </a>
-        {(linux || kind === 'setup') && (
+        {multiArch && (
           <>
             <button type="button" class="flat suggested-action" popovertarget={menu} aria-label={action + ': ' + guide.arch}>
               <span>{action}</span>

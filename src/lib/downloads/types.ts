@@ -14,7 +14,9 @@ interface Artifact {
 }
 
 export type DesktopDownload = Artifact & { sha256: string } & (
-  | { platform: 'linux'; arch: Arch; kind: 'appimage' | 'deb' | 'pacman' }
+  | { platform: 'linux'; arch: Arch; kind: 'appimage' | 'deb' | 'pacman' | 'tarball' | 'rpm' | 'xbps' }
+  | { platform: 'linux'; arch: 'x64'; kind: 'txz' }
+  | { platform: 'linux'; arch: 'any'; kind: 'ebuild' }
   | { platform: 'windows'; arch: Arch; kind: 'setup' }
   | { platform: 'macos'; arch: 'arm64'; kind: 'dmg' }
 );
@@ -36,13 +38,9 @@ export interface IOSDownload extends Artifact {
 
 export type Download = DesktopDownload | AndroidDownload | IOSDownload;
 
-export type FeedResult<T extends Download> =
-  | { status: 'available'; downloads: T[] }
+export type FeedResult =
+  | { status: 'available'; downloads: Download[] }
   | { status: 'unavailable' | 'error' };
 
-export interface ReleasePayload {
-  channel: Channel;
-  desktop: FeedResult<DesktopDownload>;
-  android: FeedResult<AndroidDownload>;
-  ios: FeedResult<IOSDownload>;
-}
+export type DesktopSource = 'desktop' | 'rpm' | 'xbps' | 'slackware';
+export type Source = DesktopSource | 'android' | 'ios';
