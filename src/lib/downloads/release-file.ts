@@ -39,7 +39,6 @@ export function linuxPackageKind(url: string, channel?: Channel) {
   if (url.endsWith('.deb')) return 'deb';
   if (url.endsWith('.pkg.tar.gz') || url.endsWith('.pkg.tar.zst')) return 'pacman';
   if (url.endsWith('.tar.gz')) return 'tarball';
-  if (url.endsWith('.ebuild')) return 'ebuild';
   return null;
 }
 
@@ -55,11 +54,6 @@ export function linuxInstallCommand({ kind, url }: Pick<LinuxPackage, 'kind' | '
     case 'rpm': return (method === 'rpm-zypper' ? 'sudo zypper install ./' : 'sudo dnf install ./') + filename;
     case 'txz': return 'sudo upgradepkg --install-new ' + filename;
     case 'xbps': return 'xbps-rindex -a ' + filename + '\nsudo xbps-install -R "$PWD" crychic';
-    case 'ebuild': return `pkg=/var/db/repos/local/net-im/crychic-bin
-sudo install -Dm644 -t "$pkg" ${filename}
-sudo ebuild "$pkg/${filename}" manifest
-echo "net-im/crychic-bin ~$(portageq envvar ARCH)" | sudo tee /etc/portage/package.accept_keywords/crychic-bin
-sudo emerge net-im/crychic-bin`;
     case 'pacman': return 'sudo pacman -U ' + filename;
   }
 }

@@ -14,11 +14,11 @@ const { locale, kind, id = kind } = Astro.props;
 const guide = messages[locale].install;
 const formats = {
   appimage: 'AppImage', deb: '.deb', pacman: 'pacman', tarball: '.tar.gz', rpm: 'RPM', xbps: 'XBPS',
-  txz: '.txz', ebuild: 'ebuild', setup: 'EXE', dmg: 'DMG', apk: 'APK', ipa: 'IPA',
+  txz: '.txz', setup: 'EXE', dmg: 'DMG', apk: 'APK', ipa: 'IPA',
 };
 const action = guide.downloadFile.replace('{format}', formats[kind]);
 const linux = !['setup', 'dmg', 'apk', 'ipa'].includes(kind);
-const multiArch = kind === 'setup' || (linux && kind !== 'ebuild' && kind !== 'txz');
+const multiArch = kind === 'setup' || (linux && kind !== 'txz');
 const menu = 'architectures-' + id;
 ---
 

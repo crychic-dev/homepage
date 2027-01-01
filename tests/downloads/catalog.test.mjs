@@ -124,8 +124,6 @@ test('standalone commands preserve exact published names and use the selected RP
     'sudo upgradepkg --install-new pkg.txz');
   assert.equal(linuxInstallCommand({ kind: 'xbps', url: updates + 'xbps/beta/pkg.xbps' }),
     'xbps-rindex -a pkg.xbps\nsudo xbps-install -R "$PWD" crychic');
-  const gentoo = linuxInstallCommand({ kind: 'ebuild', url: updates + 'pkg/v1/crychic-bin-1.ebuild' });
-  assert.equal(gentoo.split('crychic-bin-1.ebuild').length, 3);
 });
 
 test('foreign, ambiguous, shell-active and wrong-format filenames never become commands', () => {

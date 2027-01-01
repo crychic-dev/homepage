@@ -16,7 +16,6 @@ interface Artifact {
 export type DesktopDownload = Artifact & { sha256: string } & (
   | { platform: 'linux'; arch: Arch; kind: 'appimage' | 'deb' | 'pacman' | 'tarball' | 'rpm' | 'xbps' }
   | { platform: 'linux'; arch: 'x64'; kind: 'txz' }
-  | { platform: 'linux'; arch: 'any'; kind: 'ebuild' }
   | { platform: 'windows'; arch: Arch; kind: 'setup' }
   | { platform: 'macos'; arch: 'arm64'; kind: 'dmg' }
 );

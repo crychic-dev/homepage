@@ -90,11 +90,8 @@ test('native repositories only supply their own channel, path and package type',
   }
 });
 
-test('tarball, pacman and architecture-independent ebuild stay distinct', () => {
+test('tarball and pacman stay distinct', () => {
   const url = github + 'v1/crychic-1-linux-x86_64.tar.gz';
   assert.equal(parseDesktop('stable', withFile({ kind: 'tarball', url }))[0].arch, 'x64');
   assert.deepEqual(parseDesktop('stable', withFile({ kind: 'tarball', url: url.replace('.tar', '.pkg.tar') })), []);
-  const ebuild = { kind: 'ebuild', target: 'linux_any', url: github + 'v1/crychic-bin-1.ebuild' };
-  assert.equal(parseDesktop('stable', withFile(ebuild))[0].arch, 'any');
-  assert.deepEqual(parseDesktop('beta', withFile(ebuild, 'beta')), []);
 });

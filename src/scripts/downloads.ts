@@ -21,9 +21,7 @@ function showArtifact(container: HTMLElement, files: Download[], arch: Arch | nu
   const candidates = files.filter((file) => file.kind === container.dataset.artifact);
   const [first, second] = candidates;
   const file = primaryDownload(candidates, arch);
-  const fileSize = (item: Download) => item.size < 100_000
-    ? new Intl.NumberFormat(locale, { style: 'unit', unit: 'kilobyte', maximumFractionDigits: 1 }).format(item.size / 1000)
-    : size.format(item.size / 1_000_000);
+  const fileSize = (item: Download) => size.format(item.size / 1_000_000);
   live.hidden = !first;
   for (const link of live.querySelectorAll('a')) {
     const option = link.dataset.arch;

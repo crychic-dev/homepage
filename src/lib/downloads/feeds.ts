@@ -20,14 +20,11 @@ function desktopFile(channel: Channel, source: DesktopSource, file: unknown, ver
   if (!validFile(file) || typeof file.url !== 'string') return null;
   const { target, kind, url, size, sha256 } = file;
   const artifact = { version, build, url, size, sha256 };
-  if (target === 'linux_x64' || target === 'linux_arm64' || target === 'linux_any') {
+  if (target === 'linux_x64' || target === 'linux_arm64') {
     const expected = linuxPackageKind(url, channel);
     if (!expected || expected !== kind || packageSource(expected) !== source) return null;
-    if (expected === 'ebuild') return channel === 'stable' && target === 'linux_any'
-      ? { ...artifact, platform: 'linux', arch: 'any', kind: expected } : null;
     if (expected === 'txz') return target === 'linux_x64'
       ? { ...artifact, platform: 'linux', arch: 'x64', kind: expected } : null;
-    if (target === 'linux_any') return null;
     return { ...artifact, platform: 'linux', arch: target === 'linux_x64' ? 'x64' : 'arm64', kind: expected };
   }
   if (source !== 'desktop' || !isReleaseURL(url)) return null;
