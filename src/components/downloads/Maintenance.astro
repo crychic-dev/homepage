@@ -1,6 +1,6 @@
 ---
 import { messages, type Locale } from '@/i18n';
-import { homebrewCask, type InstallMethod } from '@/lib/downloads/server/catalog';
+import { gentooPackage, homebrewCask, type InstallMethod } from '@/lib/downloads/server/catalog';
 import { channels } from '@/lib/downloads/types';
 import Command from './Command.astro';
 import Reference from './Reference.astro';
@@ -65,8 +65,11 @@ const guides: Record<Props['id'], Guide> = {
     uninstall: nixRemoval,
   },
   gentoo: {
-    summary: copy.repeatFile,
-    uninstall: [{ command: 'sudo emerge --deselect net-im/crychic-bin && sudo emerge --depclean net-im/crychic-bin' }],
+    update: [{ command: channels.map((channel) => 'sudo emaint sync -r crychic\nsudo emerge --update ' + gentooPackage(channel)) }],
+    uninstall: [
+      { command: channels.map(gentooPackage).map((name) => `sudo emerge --deselect ${name}\nsudo emerge --depclean ${name}`) },
+      { label: copy.removeRepo, command: 'sudo eselect repository remove -f crychic' },
+    ],
   },
   void: {
     update: [{ command: 'sudo xbps-install -Su crychic' }, copy.repeatFile],

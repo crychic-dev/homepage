@@ -271,7 +271,7 @@ for (const [locale, path] of Object.entries(routes)) {
 
   test(path + 'download/ links maintenance guides and shows short update notes inline', () => {
     const find = elements(path + 'download/index.html');
-    const inline = ['fdroid', 'altstore', 'sidestore', 'apk', 'ipa', 'gentoo', 'tarball'];
+    const inline = ['fdroid', 'altstore', 'sidestore', 'apk', 'ipa', 'tarball'];
     for (const { attrs: { id } } of find('article')) {
       const [row] = find('div', { id: id + '-links' });
       assert.ok(row, id);
@@ -299,6 +299,9 @@ for (const [locale, path] of Object.entries(routes)) {
     for (const channel of channels) {
       const commands = find('code', { 'data-channel': channel }).map(({ text }) => text);
       assert.ok(commands.includes('sudo zypper removerepo crychic-' + channel));
+      const gentoo = 'net-im/crychic-bin' + (channel === 'stable' ? '' : '-' + channel);
+      assert.ok(commands.some((text) => text.endsWith('sudo emerge ' + gentoo)));
+      assert.ok(commands.some((text) => text.endsWith('sudo emerge --update ' + gentoo)));
       assert.ok(commands.includes('brew uninstall --cask crychic-dev/tap/crychic' + (channel === 'stable' ? '' : '@' + channel)));
     }
   });
@@ -324,7 +327,7 @@ for (const [locale, path] of Object.entries(routes)) {
   test(path + 'download/ links each localized action to its own version and size', () => {
     const find = elements(path + 'download/index.html');
     const formats = { appimage: 'AppImage', deb: '.deb', pacman: 'pacman', tarball: '.tar.gz',
-      'rpm-dnf': 'RPM', 'rpm-zypper': 'RPM', ebuild: 'ebuild', txz: '.txz', xbps: 'XBPS', setup: 'EXE', dmg: 'DMG', apk: 'APK', ipa: 'IPA' };
+      'rpm-dnf': 'RPM', 'rpm-zypper': 'RPM', txz: '.txz', xbps: 'XBPS', setup: 'EXE', dmg: 'DMG', apk: 'APK', ipa: 'IPA' };
     for (const [kind, format] of Object.entries(formats)) {
       const id = 'file-' + kind;
       const [action] = find('a', { 'data-download': '', 'aria-describedby': id });

@@ -32,7 +32,7 @@ for (const channel of channels) {
     assert.equal(new Set(entries.map(({ topic }) => topic)).size, 13);
     assert.deepEqual(Object.fromEntries(entries.filter((m) => m.artifact).map((m) => [m.id, m.artifact])), {
       appimage: 'appimage', debian: 'deb', arch: 'pacman', 'rpm-dnf': 'rpm', 'rpm-zypper': 'rpm',
-      gentoo: 'ebuild', void: 'xbps', slackware: 'txz', tarball: 'tarball',
+      void: 'xbps', slackware: 'txz', tarball: 'tarball',
       dmg: 'dmg', setup: 'setup', apk: 'apk', ipa: 'ipa',
     });
     for (const method of catalog.macos) assert.ok(method.notes.includes('appleSilicon'));
@@ -92,7 +92,7 @@ test('only known channels can appear in commands and links', () => {
     for (const method of Object.values(installCatalog(channel)).flat()) {
       for (const url of JSON.stringify(method).match(/https?:[^\s"'\\]+/g) ?? []) {
         assert.ok(url.startsWith(updates) || url.startsWith(redirect) || url === repo ||
-          url === 'https://crychic.cachix.org', url);
+          url === 'https://github.com/crychic-dev/gentoo-overlay.git' || url === 'https://crychic.cachix.org', url);
       }
     }
   }

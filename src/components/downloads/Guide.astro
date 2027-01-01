@@ -77,6 +77,15 @@ const group = method.id;
     )}
   </div>
 )}
+{method.id === 'gentoo' && (
+  <>
+    <ol>
+      <li>{copy.repo}<Command text={method.commands.repository} label={copy.copy} /></li>
+      <li>{copy.install}<Command text={command('install')} label={copy.copy} /></li>
+    </ol>
+    <p>{copy.singleChannel}</p>
+  </>
+)}
 {method.id === 'rpm-dnf' && <p>{copy.fusion}</p>}
 {method.id === 'rpm-zypper' && <p>{copy.tumbleweed}</p>}
 

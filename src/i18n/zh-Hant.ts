@@ -85,7 +85,7 @@ export default {
     tumbleweed: '在 Tumbleweed 播放 H.264/AAC，請從官方軟體庫安裝 gstreamer-plugins-libav。',
     void: '僅支援使用 glibc 的 x86_64 或 aarch64 系統。',
     slackware: '需要 x86_64 和 GTK 4.14 以上版本。',
-    gentoo: '需要 glibc（amd64 或 arm64），並在 /var/db/repos/local 設定本機 overlay。',
+    gentoo: '需要 glibc（amd64 或 arm64）。',
     tarball: '新版本須手動下載。',
     runNix: '直接執行，無須安裝（須啟用 flakes）',
     input: '加入輸入',

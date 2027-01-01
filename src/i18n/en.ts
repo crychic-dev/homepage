@@ -85,7 +85,7 @@ export default {
     tumbleweed: 'For H.264/AAC on Tumbleweed, install gstreamer-plugins-libav from the official repository.',
     void: 'Requires glibc on x86_64 or aarch64.',
     slackware: 'Requires x86_64 and GTK 4.14 or later.',
-    gentoo: 'Requires glibc on amd64 or arm64 and a local overlay at /var/db/repos/local.',
+    gentoo: 'Requires glibc on amd64 or arm64.',
     tarball: 'Download new versions manually.',
     runNix: 'Run without installing (requires flakes)',
     input: 'Add the input',

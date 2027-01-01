@@ -31,6 +31,10 @@ export function homebrewCask(channel: Channel) {
   return 'crychic-dev/tap/crychic' + (channel === 'stable' ? '' : '@' + channel);
 }
 
+export function gentooPackage(channel: Channel) {
+  return 'net-im/crychic-bin' + (channel === 'stable' ? '' : '-' + channel);
+}
+
 function storeSource(store: 'altstore' | 'sidestore', manualUrl: string) {
   return { openUrl: redirect + store + '/source?url=' + manualUrl, manualUrl };
 }
@@ -48,6 +52,7 @@ export function installCatalog(channel: Channel) {
   const flake = 'github:crychic-dev/crychic/' + channel;
   const flakeInput = 'inputs.crychic.url = "' + flake + '";';
   const cask = homebrewCask(channel);
+  const gentoo = gentooPackage(channel);
 
   return {
     linux: [
@@ -114,7 +119,16 @@ nix.settings.extra-trusted-public-keys = [
           cacheOptions: `--option extra-substituters ${cacheUrl} --option extra-trusted-public-keys ${cacheKey}`,
         },
       },
-      { id: 'gentoo', topic: 'gentoo', artifact: 'ebuild', notes: ['localOverlay', 'glibc'] },
+      {
+        id: 'gentoo', topic: 'gentoo', notes: ['glibc', 'singleChannel'],
+        commands: {
+          repository: `sudo emerge --noreplace app-eselect/eselect-repository dev-vcs/git
+sudo eselect repository add crychic git https://github.com/crychic-dev/gentoo-overlay.git
+sudo emaint sync -r crychic`,
+          install: `echo ${gentoo} | sudo tee /etc/portage/package.accept_keywords/crychic
+sudo emerge ${gentoo}`,
+        },
+      },
       {
         id: 'void', topic: 'void', artifact: 'xbps', notes: ['glibc'],
         commands: {
