@@ -15,9 +15,10 @@ test('every locale has exactly the English keys and nonempty translations', () =
   for (const [locale, copy] of Object.entries(messages)) {
     assert.deepEqual(Object.keys(copy).sort(), Object.keys(messages.en).sort(), locale);
     assert.deepEqual(Object.keys(copy.downloadMessages).sort(), Object.keys(messages.en.downloadMessages).sort(), locale);
-    const { install, downloadMessages, ...labels } = copy;
+    assert.deepEqual(Object.keys(copy.verify).sort(), Object.keys(messages.en.verify).sort(), locale);
+    const { install, downloadMessages, verify, ...labels } = copy;
     assert.deepEqual(Object.keys(install).sort(), Object.keys(messages.en.install).sort(), locale);
-    for (const [key, value] of Object.entries({ ...labels, ...downloadMessages, ...install })) {
+    for (const [key, value] of Object.entries({ ...labels, ...downloadMessages, ...install, ...verify })) {
       for (const text of [value].flat()) {
         assert.ok(text.trim(), locale + ': ' + key);
       }
@@ -113,7 +114,7 @@ test('manual choices override detection on the root and leave direct links alone
   choices.find(link => link.hreflang === 'zh-Hant').click();
   assert.equal(open('/index.html').locale, 'zh-Hant');
   for (const [locale, path] of Object.entries(routes)) {
-    for (const file of ['index.html', 'download/index.html', '404.html']) {
+    for (const file of ['index.html', 'download/index.html', 'verify/index.html', '404.html']) {
       if (path + file === '/index.html') continue;
       const view = open(path + file);
       assert.equal(view.locale, locale);
@@ -137,7 +138,7 @@ test('blocked storage still allows switching back to English', () => {
 
 for (const [locale, path] of Object.entries(routes)) {
   const copy = messages[locale];
-  for (const file of ['index.html', 'download/index.html', '404.html']) {
+  for (const file of ['index.html', 'download/index.html', 'verify/index.html', '404.html']) {
     test(path + file + ' has three layout rows and a shared, localized footer', () => {
       const find = elements(path + file);
       const [body] = find('body');
@@ -148,19 +149,19 @@ for (const [locale, path] of Object.entries(routes)) {
         assert.ok(inner.attrs.some(({ name, value }) => name === 'class' && value === 'window-width'));
       }
       const links = footer.childNodes.filter((node) => node.tagName === 'a');
-      assert.deepEqual(links.map(textContent), [copy.issues, copy.license]);
+      assert.deepEqual(links.map(textContent), [copy.verifyLink, copy.issues, copy.license]);
     });
   }
 
-  for (const suffix of ['', 'download/']) {
+  for (const suffix of ['', 'download/', 'verify/']) {
     const page = path + suffix;
     test(page + ' has localized chrome and reciprocal SEO links', () => {
       const find = elements(page + 'index.html');
-      const title = suffix ? copy.downloadTitle : copy.title;
-      const description = suffix ? copy.downloadDescription : copy.description;
+      const title = suffix === 'download/' ? copy.downloadTitle : suffix === 'verify/' ? copy.verifyTitle : copy.title;
+      const description = suffix === 'download/' ? copy.downloadDescription : suffix === 'verify/' ? copy.verifyDescription : copy.description;
       const [nav] = find('a', { class: 'flat', href: path + 'download/' });
       assert.equal(nav.text, copy.downloads);
-      assert.equal(nav.attrs['aria-current'], suffix ? 'page' : undefined);
+      assert.equal(nav.attrs['aria-current'], suffix === 'download/' ? 'page' : undefined);
       assert.equal(find('a', { class: 'brand' })[0].attrs.href, path);
       assert.equal(find('html')[0].attrs.lang, locale);
       assert.equal(find('h1').length, 1);
@@ -190,7 +191,7 @@ for (const [locale, path] of Object.entries(routes)) {
       }
       assert.equal(find('button', { popovertarget: 'languages' })[0].text, copy.languageName);
       assert.equal(find('ul', { id: 'languages' })[0].attrs['aria-label'], copy.language);
-      for (const label of [copy.source, copy.issues, copy.license]) {
+      for (const label of [copy.source, copy.verifyLink, copy.issues, copy.license]) {
         assert.ok(find('a').some((link) => link.text === label), label);
       }
     });
@@ -375,6 +376,24 @@ for (const [locale, path] of Object.entries(routes)) {
         }
       }
     }
+  });
+
+  test(path + 'verify/ renders provenance checks, flake targets, trust boundary and signing keys', () => {
+    const find = elements(path + 'verify/index.html');
+    const section = find('section', { id: 'verify' })[0];
+    assert.equal(find('h1', { id: section.attrs['aria-labelledby'] })[0].text, copy.verify.heading);
+    assert.equal(find('div', { class: 'zone' }).length, 1);
+    assert.equal(find('div', { class: 'zone zone-sign' }).length, 1);
+    assert.equal(find('tbody').length, 2);
+    assert.equal(find('tbody')[0].children.filter((n) => n.tagName === 'tr').length, 7);
+    assert.equal(find('tbody')[1].children.filter((n) => n.tagName === 'tr').length, 5);
+    assert.equal(find('div', { class: 'command' }).length, find('button', { 'aria-label': copy.install.copy }).length);
+    const codes = find('code').map(({ text }) => text);
+    assert.ok(codes.includes('gh attestation verify <file> --repo crychic-dev/crychic'));
+    assert.ok(codes.includes('38EA AC94 6801 6352 55F3 CCA0 BD1A 3F59 8ECA B5B4'));
+    assert.ok(codes.includes('1cac13071b543bc49337f9bef33c997544811b71e34f4664431d477ca4c0bb44'));
+    assert.ok(codes.includes('CD9AB1E2DB893D4822B4419FB3426B9CA7CBFCF857F0F4CC29C202C274FFA173'));
+    assert.ok(codes.includes('crychic.cachix.org-1:4m+TnbPI+CZ0NxH4elwl8YWX/9HdtwnvxgDVUdrw0cI='));
   });
 
   test(path + '404.html is localized, excluded from indexing and links home', () => {

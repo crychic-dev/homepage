@@ -1,0 +1,239 @@
+---
+import { messages, type Locale } from '@/i18n';
+import { repository } from '@/links';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const allCopy = messages[locale];
+const copy = allCopy.verify;
+const copyLabel = allCopy.install.copy;
+const blob = repository + '/blob/main/';
+
+const targets = [
+  {
+    platform: copy.targetLinuxDirect,
+    attr: 'crychic-{appimage,deb,tarball,pacman}-{x86_64,aarch64}-linux',
+    check: copy.checkDirect,
+  },
+  {
+    platform: 'Windows',
+    attr: 'crychic-setup-{x86_64,aarch64}-windows',
+    check: copy.checkDirect,
+  },
+  {
+    platform: 'macOS',
+    attr: 'crychic-dmg-aarch64-darwin',
+    check: copy.checkMacos,
+  },
+  {
+    platform: 'Linux RPM',
+    attr: 'crychic-rpm-{x86_64,aarch64}-linux',
+    check: copy.checkRpm,
+  },
+  {
+    platform: 'Linux Flatpak',
+    attr: 'crychic-flatpak-{x86_64,aarch64}-linux',
+    check: copy.checkFlatpak,
+  },
+  {
+    platform: 'Android APK',
+    attr: 'crychic-apk-aarch64-android',
+    check: copy.checkAndroid,
+  },
+  {
+    platform: 'iOS IPA',
+    attr: 'crychic-ipa-aarch64-ios',
+    check: copy.checkIos,
+  },
+] as const;
+
+const keys: readonly { scope: string; value: string; href?: string }[] = [
+  {
+    scope: copy.keyUpdater,
+    value: 'mldsa65-ed25519',
+    href: blob + 'internal/update/update.go',
+  },
+  {
+    scope: copy.keyGpg,
+    value: '38EA AC94 6801 6352 55F3 CCA0 BD1A 3F59 8ECA B5B4',
+  },
+  {
+    scope: copy.keyAndroid,
+    value: '1cac13071b543bc49337f9bef33c997544811b71e34f4664431d477ca4c0bb44',
+  },
+  {
+    scope: copy.keyFdroid,
+    value: 'CD9AB1E2DB893D4822B4419FB3426B9CA7CBFCF857F0F4CC29C202C274FFA173',
+  },
+  {
+    scope: copy.keyCachix,
+    value: 'crychic.cachix.org-1:4m+TnbPI+CZ0NxH4elwl8YWX/9HdtwnvxgDVUdrw0cI=',
+  },
+];
+
+const attestCmd = 'gh attestation verify <file> --repo crychic-dev/crychic';
+const checksumsCmd = 'gh attestation verify SHA256SUMS --repo crychic-dev/crychic\nsha256sum -c SHA256SUMS --ignore-missing';
+const rebuildCmd = 'nix build github:crychic-dev/crychic/<tag>#<target>';
+---
+
+<section
+  id="verify"
+  class="reading-width"
+  aria-labelledby="verify-title"
+  data-copied-text={allCopy.downloadMessages.copied}
+>
+  <div class="page-head">
+    <h1 id="verify-title">{copy.heading}</h1>
+    <nav class="toc" aria-label={copy.heading}>
+      <a href="#provenance">{copy.navProvenance}</a>
+      <a href="#reproduce">{copy.navReproduce}</a>
+      <a href="#keys">{copy.navKeys}</a>
+    </nav>
+  </div>
+
+  <section id="provenance" class="first-section" aria-labelledby="provenance-title">
+    <h2 id="provenance-title">{copy.attestHeading}</h2>
+    <p>{copy.attestDesc}</p>
+    <div class="command">
+      <code>{attestCmd}</code>
+      <button type="button" class="flat copy" aria-label={copyLabel} title={copyLabel}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="5.5" y="5.5" width="9" height="9" rx="1.5" />
+          <path d="M3.5 10.5H3A1.5 1.5 0 0 1 1.5 9V3A1.5 1.5 0 0 1 3 1.5h6a1.5 1.5 0 0 1 1.5 1.5v.5" />
+        </svg>
+      </button>
+    </div>
+    <p>{copy.checksumsDesc}</p>
+    <div class="command">
+      <code>{checksumsCmd}</code>
+      <button type="button" class="flat copy" aria-label={copyLabel} title={copyLabel}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="5.5" y="5.5" width="9" height="9" rx="1.5" />
+          <path d="M3.5 10.5H3A1.5 1.5 0 0 1 1.5 9V3A1.5 1.5 0 0 1 3 1.5h6a1.5 1.5 0 0 1 1.5 1.5v.5" />
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <section id="reproduce" aria-labelledby="reproduce-title">
+    <h2 id="reproduce-title">{copy.reproduceHeading}</h2>
+    <p>{copy.reproduceDesc}</p>
+    <div class="command">
+      <code>{rebuildCmd}</code>
+      <button type="button" class="flat copy" aria-label={copyLabel} title={copyLabel}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="5.5" y="5.5" width="9" height="9" rx="1.5" />
+          <path d="M3.5 10.5H3A1.5 1.5 0 0 1 1.5 9V3A1.5 1.5 0 0 1 3 1.5h6a1.5 1.5 0 0 1 1.5 1.5v.5" />
+        </svg>
+      </button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{copy.colTarget}</th>
+            <th>{copy.colFlakeAttr}</th>
+            <th>{copy.colCheck}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {targets.map((row) => (
+            <tr>
+              <td>{row.platform}</td>
+              <td><code>{row.attr}</code></td>
+              <td>{row.check}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="keys" aria-labelledby="keys-title">
+    <h2 id="keys-title">{copy.keysHeading}</h2>
+    <div class="boundary" role="group" aria-label={copy.boundaryLabel}>
+      <div class="zone">
+        <div class="zone-head">
+          <h3>{copy.zoneBuildTitle}</h3>
+          <a href={blob + '.github/workflows/dist.yml'}>dist.yml</a>
+        </div>
+        <ul>
+          <li>{copy.zoneBuildPlatforms}</li>
+          <li>{copy.zoneBuildInputs}</li>
+          <li>{copy.zoneBuildOutputs}</li>
+        </ul>
+      </div>
+      <div class="handoff">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 3v12m-4-4 4 4 4-4" />
+        </svg>
+        <span>import-dist</span>
+      </div>
+      <div class="zone zone-sign">
+        <div class="zone-head">
+          <h3>{copy.zoneSignTitle}</h3>
+          <a href={blob + '.github/workflows/release.yml'}>release.yml</a>
+        </div>
+        <ul>
+          <li>{copy.zoneSignKeys}</li>
+          <li>{copy.zoneSignImmutable}</li>
+          <li>{copy.zoneSignAttest}</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{copy.colScope}</th>
+            <th>{copy.colKey}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {keys.map((item) => (
+            <tr>
+              <td>{item.scope}</td>
+              <td class="fingerprint">
+                {item.href ? <a href={item.href}><code>{item.value}</code></a> : <code>{item.value}</code>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="security-note">
+    {copy.securityNote}{' '}
+    <a href={blob + 'SECURITY.md'}>SECURITY.md</a>
+  </p>
+  <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
+</section>
+
+<script>
+  const root = document.getElementById('verify');
+  if (root) {
+    root.classList.add('enhanced');
+    const status = root.querySelector<HTMLElement>('[data-copy-status]');
+    const copiedText = root.dataset.copiedText || 'Copied';
+    root.addEventListener('click', async (event) => {
+      const target = event.target as HTMLElement | null;
+      const button = target?.closest<HTMLButtonElement>('button.copy');
+      if (!button) return;
+      const code = button.closest('.command')?.querySelector('code');
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code.textContent || '');
+        button.dataset.copied = '';
+        if (status) status.textContent = copiedText;
+        setTimeout(() => {
+          delete button.dataset.copied;
+        }, 1600);
+      } catch {}
+    });
+  }
+</script>

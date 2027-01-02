@@ -1,0 +1,19 @@
+---
+import Verify from '@/components/Verify.astro';
+import { defaultLocale, type Locale } from '@/i18n';
+import Layout from '@/layouts/Layout.astro';
+import verifyStyles from '@/styles/verify.css?url';
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = defaultLocale } = Astro.props;
+---
+
+<Layout locale={locale} route="verify">
+  <link slot="head" rel="stylesheet" href={verifyStyles} />
+  <main>
+    <Verify locale={locale} />
+  </main>
+</Layout>

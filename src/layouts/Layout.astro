@@ -13,8 +13,8 @@ interface Props {
 
 const { locale, route = 'home', notFound = false } = Astro.props;
 const copy = messages[locale];
-const title = route === 'download' ? copy.downloadTitle : copy.title;
-const description = route === 'download' ? copy.downloadDescription : copy.description;
+const title = route === 'download' ? copy.downloadTitle : route === 'verify' ? copy.verifyTitle : copy.title;
+const description = route === 'download' ? copy.downloadDescription : route === 'verify' ? copy.verifyDescription : copy.description;
 const pageUrl = (lang: Locale) => new URL(pagePath(lang, route), Astro.site);
 ---
 

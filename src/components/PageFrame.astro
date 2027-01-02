@@ -2,7 +2,7 @@
 import Header from '@/components/Header.astro';
 import { messages, type Locale } from '@/i18n';
 import { repository } from '@/links';
-import type { PageRoute } from '@/routes';
+import { pagePath, type PageRoute } from '@/routes';
 
 interface Props {
   locale: Locale;
@@ -17,6 +17,7 @@ const copy = messages[locale];
 <slot />
 <footer>
   <div class="window-width">
+    <a href={pagePath(locale, 'verify')} aria-current={route === 'verify' ? 'page' : undefined}>{copy.verifyLink}</a>
     <a href={repository + '/issues'}>{copy.issues}</a>
     <a href={repository + '/blob/main/LICENSE'}>{copy.license}</a>
   </div>
